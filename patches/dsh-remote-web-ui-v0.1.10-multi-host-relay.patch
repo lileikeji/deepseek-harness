@@ -1,0 +1,158 @@
+diff --git a/src/mobile-routes.ts b/src/mobile-routes.ts
+index 1bf7630cfa..ad6959f9e1 100644
+--- a/src/mobile-routes.ts
++++ b/src/mobile-routes.ts
+@@ -55,7 +55,9 @@ function writeStatic(res: ServerResponse, status: number, type: string, body: st
+  */
+ export function makeMobileRoutes(): WebRoute[] {
+   const handlePage = (_req: IncomingMessage, res: ServerResponse): void => {
+-    writeStatic(res, 200, 'text/html', pageHtml('/m/mobile.js'))
++    // A relative path works both at the local /m endpoint and when a relay
++    // broker exposes this host under /r/<host-id>/m.
++    writeStatic(res, 200, 'text/html', pageHtml('./m/mobile.js'))
+   }
+   const handleBundle = async (_req: IncomingMessage, res: ServerResponse): Promise<void> => {
+     const path = mobileBundlePath()
+diff --git a/src/mobile/index.tsx b/src/mobile/index.tsx
+index 21e880c7ce..3c556aa764 100644
+--- a/src/mobile/index.tsx
++++ b/src/mobile/index.tsx
+@@ -1,10 +1,5 @@
+ /**
+- * Mobile surface entry: the standalone phone UI served at /m. Boots its own
+- * React tree (no main-UI module loader), talks to the host over the shared
+- * /api transport with the paired-device cookie, and renders a deliberately
+- * thin three-level surface:
+- *   workspaces (landing, no new-session homepage) → sessions (paged) →
+- *   chat (history paged on demand + live mux stream + prompt input).
++ * Mobile surface entry for both direct and prefixed relay URLs.
+  */
+
+ import { createRoot } from 'react-dom/client'
+@@ -12,11 +7,8 @@ import { App } from './views/App.tsx'
+ import { mobileCss } from './mobile-styles.ts'
+ import { initMobileTheme } from './mobile-theme.ts'
+
+-// Apply the persisted (or default light) theme before first paint, so the
+-// page never flashes the wrong palette.
+ initMobileTheme()
+
+-// Inject the standalone stylesheet (the page has no shell to load it for us).
+ const style = document.createElement('style')
+ style.dataset.plugin = 'remote-web-ui/mobile'
+ style.textContent = mobileCss
+@@ -24,4 +16,54 @@ document.head.appendChild(style)
+
+ const root = document.getElementById('root')
+ if (root === null) throw new Error('mobile: #root missing')
+-createRoot(root).render(<App />)
++
++function renderNotice(title: string, detail: string): void {
++  root.replaceChildren()
++  const shell = document.createElement('main')
++  shell.className = 'mobile mobile-empty'
++  const heading = document.createElement('h1')
++  heading.className = 'mobile-title'
++  heading.textContent = title
++  const body = document.createElement('p')
++  body.className = 'mobile-muted'
++  body.textContent = detail
++  shell.append(heading, body)
++  root.append(shell)
++}
++
++function relayPath(path: string): string {
++  const pathname = window.location.pathname
++  const prefix = pathname.endsWith('/m') ? pathname.slice(0, -2) : ''
++  return `${prefix}${path}`
++}
++
++async function boot(): Promise<void> {
++  const url = new URL(window.location.href)
++  const token = url.searchParams.get('pair')
++  let paired = false
++  try {
++    const response = token === null
++      ? await fetch(relayPath('/api/pair/heartbeat'), { method: 'POST' })
++      : await fetch(relayPath('/api/pair/accept'), {
++        method: 'POST',
++        headers: { 'content-type': 'application/json' },
++        body: JSON.stringify({ token }),
++      })
++    paired = response.ok
++  } catch {
++    paired = false
++  }
++  if (!paired) {
++    renderNotice('Remote connection is not paired.', token === null
++      ? 'This URL has no pairing key. Scan a new code from the desktop application.'
++      : 'This pairing key has expired or was already used. Refresh the desktop QR code and scan again.')
++    return
++  }
++  if (token !== null) {
++    url.searchParams.delete('pair')
++    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
++  }
++  createRoot(root).render(<App />)
++}
++
++void boot()
+diff --git a/src/mobile/rpc.ts b/src/mobile/rpc.ts
+index 454005648e..c22f14d116 100644
+--- a/src/mobile/rpc.ts
++++ b/src/mobile/rpc.ts
+@@ -29,6 +29,12 @@ export class RpcCallError extends Error {
+
+ let rpcCounter = 0
+
++function relayPath(path: string): string {
++  const pathname = window.location.pathname
++  const prefix = pathname.endsWith('/m') ? pathname.slice(0, -2) : ''
++  return `${prefix}${path}`
++}
++
+ /** Mint one process-unique rpcId (stable under crypto.randomUUID absence). */
+ export function mintRpcId(): string {
+   const random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+@@ -56,7 +62,7 @@ export async function callUnary<T>(
+   const rpcId = mintRpcId()
+   let response: Response
+   try {
+-    response = await fetch(`/m/api/${method}`, {
++    response = await fetch(relayPath(`/m/api/${method}`), {
+       method: 'POST',
+       headers: { 'content-type': 'application/json' },
+       body: JSON.stringify({ type: 'client-request', rpcId, method, payload }),
+diff --git a/src/mobile/mux.ts b/src/mobile/mux.ts
+index 2686b33894..c94afcfec2 100644
+--- a/src/mobile/mux.ts
++++ b/src/mobile/mux.ts
+@@ -69,6 +69,12 @@ const DEFAULT_STALL_THRESHOLD_MS = 12000
+ /** Poll window: enough recent events to cover a few seconds of agent output. */
+ const DEFAULT_POLL_PAGE_SIZE = 50
+
++function relayPath(path: string): string {
++  const pathname = window.location.pathname
++  const prefix = pathname.endsWith('/m') ? pathname.slice(0, -2) : ''
++  return `${prefix}${path}`
++}
++
+ /**
+  * Keep one SSE subscription open, fanning validated frames out to
+  * subscribers. EventSource owns reconnection (with its own backoff); this
+@@ -106,7 +112,7 @@ export class MuxClient {
+    * @param url - the mobile events endpoint (browser-relative).
+    * @param options - seams.
+    */
+-  constructor(url = '/m/api/events.mux', options: MuxClientOptions = {}) {
++  constructor(url = relayPath('/m/api/events.mux'), options: MuxClientOptions = {}) {
+     this.url = url
+     this.sourceFactory = options.sourceFactory ?? browserSource
+     this.pollLatest = options.pollLatest ?? ((sessionId) => fetchHistory(sessionId, undefined, DEFAULT_POLL_PAGE_SIZE))
+@@ -285,4 +291,4 @@ export class MuxClient {
+       }
+     }
+   }
+-}
+\ No newline at end of file
++}
