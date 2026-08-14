@@ -42,6 +42,9 @@
       "path": "../../core/agent-default-model"
     },
     {
+      "path": "../../context/vision-assist"
+    },
+    {
       "path": "../../preset/agent-presets"
     },
     {

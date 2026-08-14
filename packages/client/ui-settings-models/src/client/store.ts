@@ -129,7 +129,9 @@ export class ModelsSettingsStore {
       ])
       if (!providersResponse.result.ok) throw new Error(providersResponse.result.error.message)
       if (!settingsResponse.result.ok) throw new Error(settingsResponse.result.error.message)
-      providers = providersResponse.result.value.providers
+      // Auxiliary-only routes have their own settings card and must not
+      // become selectable/editable rows in the general Models page.
+      providers = providersResponse.result.value.providers.filter(entry => entry.auxiliaryOnly !== true)
       writable = settingsResponse.result.value.writable
       views = settingsResponse.result.value.namespaces
     } catch (error) {
