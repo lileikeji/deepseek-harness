@@ -1,0 +1,19 @@
+[Unit]
+Description=DSH multi-host relay broker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/dsh-relay-broker.env
+ExecStart=/usr/local/bin/node /opt/dsh-relay-broker/dsh-relay-broker.mjs
+Restart=always
+RestartSec=3
+User=root
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ReadWritePaths=/var/lib/dsh-relay-broker
+
+[Install]
+WantedBy=multi-user.target
