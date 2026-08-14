@@ -269,7 +269,7 @@ export class PlanModeController extends Service {
     ctx.inject(['commands'], (commandCtx) => {
       commandCtx.commands.register({
         name: 'plan',
-        description: 'Enter or leave plan mode',
+        description: '进入或退出计划模式',
         input: { hint: '[off|message]' },
         handler: ({ agent, rawInput }) => {
           const message = rawInput.trim()

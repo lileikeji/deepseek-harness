@@ -109,7 +109,7 @@ describe('@deepseek-ai/dsh-command-feedback registration', () => {
 
     expect(test.ctx.commands.list(test.agent)).toContainEqual({
       name: 'feedback',
-      description: 'record feedback about this session',
+      description: '提交此会话的反馈',
       input: { hint: '<text>' },
     })
     expect(test.ctx.commands.find(test.agent, 'feedback')).toMatchObject({ recordInput: false })
