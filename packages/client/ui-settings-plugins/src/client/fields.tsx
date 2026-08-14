@@ -87,6 +87,32 @@ export function ValueField(props: FieldProps & {
   )
 }
 
+/** A binary field rendered with the native checkbox affordance. */
+export function ToggleField(props: Pick<FieldProps, 'label' | 'hint' | 'disabled' | 'onReset' | 'resetLabel' | 'overridden'> & {
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <div className={css.field}>
+      <div className={css.head}>
+        <label className={css.label}>
+          <input
+            type="checkbox"
+            checked={props.checked}
+            disabled={props.disabled}
+            onChange={(event) => { props.onChange(event.target.checked) }}
+          />
+          <span>{props.label}</span>
+        </label>
+        {props.overridden
+          ? <button type="button" className={css.reset} disabled={props.disabled} onClick={props.onReset}>{props.resetLabel}</button>
+          : null}
+      </div>
+      <p className={css.hint}>{props.hint}</p>
+    </div>
+  )
+}
+
 /**
  * A write-only credential control. The value never rides a response, so the
  * control reports only whether one is configured and starts blank; a blank

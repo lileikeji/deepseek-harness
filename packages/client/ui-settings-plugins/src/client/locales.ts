@@ -11,6 +11,10 @@ export type PluginsSettingsLocaleKey =
   | 'webSearchTitle' | 'webSearchDescription'
   | 'webSearchApiKey' | 'webSearchApiKeyHint' | 'webSearchApiKeySet' | 'webSearchApiKeyUnset'
   | 'webSearchBaseUrl' | 'webSearchBaseUrlHint' | 'webSearchMaxUses' | 'webSearchMaxUsesHint'
+  | 'visionAssistTitle' | 'visionAssistDescription' | 'visionAssistEnabled' | 'visionAssistEnabledHint'
+  | 'visionAssistProvider' | 'visionAssistProviderHint' | 'visionAssistModel' | 'visionAssistModelHint'
+  | 'visionAssistMaxTokens' | 'visionAssistMaxTokensHint' | 'visionAssistApiKey' | 'visionAssistApiKeyHint'
+  | 'visionAssistApiKeySet' | 'visionAssistApiKeyUnset'
 
 /** English copy. */
 export const en: Record<PluginsSettingsLocaleKey, string> = {
@@ -51,6 +55,20 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   webSearchBaseUrlHint: 'Leave blank to use the provider default.',
   webSearchMaxUses: 'Max searches per request',
   webSearchMaxUsesHint: 'How many times one request may search before it must answer.',
+  visionAssistTitle: 'Visual assistance',
+  visionAssistDescription: 'Analyzes uploaded images for the main conversation; it is not a selectable chat model.',
+  visionAssistEnabled: 'Enable automatic image assistance',
+  visionAssistEnabledHint: 'When a message includes an image, the helper analyzes it and shares the result with the text model.',
+  visionAssistProvider: 'Visual provider route',
+  visionAssistProviderHint: 'The auxiliary provider route configured for image analysis.',
+  visionAssistModel: 'Visual model',
+  visionAssistModelHint: 'The model id used only for visual analysis.',
+  visionAssistMaxTokens: 'Analysis token limit',
+  visionAssistMaxTokensHint: 'Maximum response tokens reserved for one image analysis.',
+  visionAssistApiKey: 'Visual API key',
+  visionAssistApiKeyHint: 'Stored outside the settings file and used only by the visual provider route.',
+  visionAssistApiKeySet: 'A visual key is configured.',
+  visionAssistApiKeyUnset: 'No visual key is configured; image assistance is unavailable until one is set.',
 }
 
 /** Simplified Chinese copy. */
@@ -92,4 +110,18 @@ export const zh: Record<PluginsSettingsLocaleKey, string> = {
   webSearchBaseUrlHint: '留空则使用提供方默认地址。',
   webSearchMaxUses: '单次请求最多搜索次数',
   webSearchMaxUsesHint: '一次请求在必须作答前最多可以搜索多少次。',
+  visionAssistTitle: '视觉辅助',
+  visionAssistDescription: '仅在主对话上传图片时辅助分析，不会作为可选聊天模型显示。',
+  visionAssistEnabled: '启用自动视觉辅助',
+  visionAssistEnabledHint: '消息包含图片时自动分析，并把结果共享给文字模型。',
+  visionAssistProvider: '视觉提供方路由',
+  visionAssistProviderHint: '用于图像分析的辅助提供方路由。',
+  visionAssistModel: '视觉模型',
+  visionAssistModelHint: '仅用于视觉分析的模型 ID。',
+  visionAssistMaxTokens: '分析 Token 上限',
+  visionAssistMaxTokensHint: '单次图片分析最多生成的 Token 数。',
+  visionAssistApiKey: '视觉 API 密钥',
+  visionAssistApiKeyHint: '密钥独立存储，仅由视觉提供方路由使用。',
+  visionAssistApiKeySet: '视觉密钥已配置。',
+  visionAssistApiKeyUnset: '尚未配置视觉密钥，图片辅助暂不可用。',
 }

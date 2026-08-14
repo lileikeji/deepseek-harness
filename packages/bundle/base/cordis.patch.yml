@@ -58,6 +58,13 @@
     - id: agent
       name: '@deepseek-ai/dsh-agent'
 
+    # Optional auxiliary image analysis. User settings choose a provider/model;
+    # default-off keeps stock installations from requiring a vision route.
+    - id: vision-assist
+      name: '@deepseek-ai/dsh-vision-assist'
+      config:
+        enabled: false
+
     # The transport-independent default for Agents created by entry points.
     # Settings may supply a saved selection; consumers read it at creation time.
     - id: agent-default-model

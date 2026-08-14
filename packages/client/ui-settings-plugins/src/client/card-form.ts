@@ -128,6 +128,17 @@ export function numberField(field: string): CardFieldSpec {
   }
 }
 
+/** A binary field rendered as a checkbox toggle. */
+export function booleanField(field: string): CardFieldSpec {
+  return {
+    field,
+    format: value => value === true ? 'true' : 'false',
+    parse: text => text === 'true'
+      ? { kind: 'set', value: true }
+      : text === 'false' ? { kind: 'set', value: false } : undefined,
+  }
+}
+
 /**
  * A free-text field. An empty draft clears the field, so emptying the control
  * and saving is the same gesture as resetting it.
