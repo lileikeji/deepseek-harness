@@ -21,6 +21,8 @@ export interface ConfigurableProviderView {
   settingsNs: string
   /** Path from that section's root to the provider's profile object (empty = whole section). */
   settingsPath: string[]
+  /** True when the route is reserved for an internal auxiliary workflow. */
+  auxiliaryOnly?: boolean
   /** Whether the route is currently registered (its models are requestable). */
   active: boolean
   /**

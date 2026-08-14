@@ -413,6 +413,11 @@ export class ReactLoopAgent implements Agent {
     signal: AbortSignal,
   ): Promise<{ request: GenerateOptions; preparedCall?: PreparedLlmCall }> {
     const { session } = this
+    const requestMessages = await this.dispatch.waterfall(
+      'agent/request-messages', { turn, step, messages: boundaryMessages, signal },
+      () => Promise.resolve(boundaryMessages),
+    )
+    signal.throwIfAborted()
 
     // A loop instance starts from its declared route, restoring only an explicit
     // effort owned by that exact model. Later steps re-resolve marked defaults.
@@ -485,7 +490,7 @@ export class ReactLoopAgent implements Agent {
 
     const request = markAgentLoopRequest(deepFreeze({
       ...header.config,
-      messages: boundaryMessages,
+      messages: requestMessages,
       ...header.system !== undefined ? { system: header.system } : {},
       ...header.tools !== undefined ? { tools: header.tools } : {},
       sessionId: this.session.id,

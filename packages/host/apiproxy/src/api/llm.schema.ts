@@ -15,6 +15,7 @@ export const configurableProviderViewSchema = z.object({
   displayName: z.string().min(1),
   settingsNs: z.string(),
   settingsPath: z.array(z.string()),
+  auxiliaryOnly: z.boolean().optional(),
   active: z.boolean(),
   declared: z.boolean().optional(),
 }) satisfies z.ZodType<Wire<ConfigurableProviderView>>
