@@ -99,6 +99,7 @@ function registrationFacts(profiles: ReadonlyMap<string, ResolvedPiAiProviderPro
     .map(([provider, profile]) => ({
       provider,
       displayName: profile.displayName,
+      auxiliaryOnly: profile.auxiliaryOnly,
       retryPolicy: profile.retryPolicy,
     }))
     .sort((left, right) => left.provider.localeCompare(right.provider))
@@ -122,12 +123,13 @@ function directoryEntries(
 ): LlmConfigurableProvider[] {
   const catalog = new Set(catalogProviderIds())
   const entries = new Map<string, LlmConfigurableProvider>()
-  const declare = (provider: string, displayName: string): void => {
+  const declare = (provider: string, displayName: string, auxiliaryOnly = false): void => {
     entries.set(provider, {
       provider,
       displayName,
       settingsNs: NS,
       settingsPath: ['providers', provider],
+      ...auxiliaryOnly ? { auxiliaryOnly: true } : {},
       // Membership of the installed catalog, not of the settings document:
       // narrowing a shipped provider's models stores a profile too, and that
       // route is still one pi-ai knows.
@@ -140,9 +142,12 @@ function directoryEntries(
   // every request. Catalog *membership* is unaffected, so `declare` above still
   // answers what pi-ai ships.
   for (const provider of catalog) {
-    if (catalogProviderTakesApiKey(provider)) declare(provider, provider)
+    const profile = profiles.get(provider)
+    if (catalogProviderTakesApiKey(provider)) declare(provider, provider, profile?.auxiliaryOnly === true)
   }
-  for (const [provider, profile] of profiles) declare(provider, profile.displayName)
+  for (const [provider, profile] of profiles) {
+    declare(provider, profile.displayName, profile.auxiliaryOnly === true)
+  }
   return [...entries.values()]
 }
 
