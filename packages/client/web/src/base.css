@@ -22,7 +22,32 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-base);
+  /* Keep the supplied artwork behind the shell while preserving readable
+     translucent surfaces in both color schemes. */
+  --dsw-alias-bg-base: rgb(255 255 255 / 78%);
+  --dsw-specific-sidebar-fill: rgb(244 248 255 / 86%);
+  background-color: #eef5ff;
+  background-image: url('/dsh-background.png');
+  background-position: right center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+body[data-ds-dark-theme] {
+  --dsw-alias-bg-base: rgb(15 23 42 / 78%);
+  --dsw-specific-sidebar-fill: rgb(15 23 42 / 84%);
+}
+
+/* Extension panels take over the conversation column. The shell renders the
+   conversation slot with inline `display: contents`, so a normal stylesheet
+   rule cannot remove its descendants while a panel is open. Hide that slot
+   explicitly to keep the composer from sitting above the panel. */
+html[data-dsh-taskboard-active]:not([data-dsh-ssh-active])
+  [data-pane='conversation'] > [data-slot='conversation'],
+html[data-dsh-ssh-active]:not([data-dsh-taskboard-active])
+  [data-pane='conversation'] > [data-slot='conversation'] {
+  display: none !important;
 }
 
 /* Form controls don't inherit the body font (UA sheets pin their families —

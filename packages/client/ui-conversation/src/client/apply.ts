@@ -20,6 +20,7 @@ import type { InputNotice } from './input/contract.ts'
 import { createChatStore } from './stores.ts'
 import { ConversationController, UnsupportedImageMediaTypeError } from './service.ts'
 import type { IConversation } from './service.ts'
+import { AutoContinueController } from './auto-continue.ts'
 import { ComposerBlockRegistry } from './input/blocks.ts'
 import type { ComposerBlock } from './input/blocks.ts'
 import { InputHub } from './input/hub.ts'
@@ -117,6 +118,8 @@ export function apply(ctx: Context): void {
   const workspaces = ctx.workspaces
   const layout = ctx.layout
   const slots = ctx.slots
+
+  new AutoContinueController(sessions).attach(ctx)
 
   registerConversationNodes(ctx)
   registerChatNodeRenderers(ctx)

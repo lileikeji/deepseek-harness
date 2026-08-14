@@ -561,7 +561,7 @@ describe('/plan', () => {
     const plainSteer = vi.fn()
     ;(plainAgent as unknown as { steer: typeof plainSteer }).steer = plainSteer
     expect(ctx.commands.list(plainAgent)).toEqual([
-      { name: 'plan', description: 'Enter or leave plan mode', input: { hint: '[off|message]' } },
+      { name: 'plan', description: '进入或退出计划模式', input: { hint: '[off|message]' } },
     ])
 
     const signal = new AbortController().signal
