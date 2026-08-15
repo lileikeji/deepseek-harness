@@ -1,0 +1,7 @@
+{
+  "name": "mcp-agent-example",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Runnable demo: bridge an official MCP server's tools into the harness as mcp__<server>__<tool>"
+}

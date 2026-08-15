@@ -189,6 +189,10 @@ v1 否决。它能防止跨服务器冲突，但无法将 MCP 注册与原生 ha
 
 否决。DeepSeek 序列化器中的 `flattenText()` 在将 `ContentBlock[]` 扁平化为协议格式（wire format）时使用 `join('')`（无分隔符）。多个 text 块会静默丢失块间边界——这是正确性缺陷。所有现有工具返回单个 TextBlock；MCP 桥接遵循同一做法。
 
+## 生态接入
+
+`dsh-base` 将该桥接插件声明为依赖，并在其 patch 中说明「每个服务器一个实例」的接线方式；默认关闭保持出厂安装不变。可运行的 [`examples/mcp-agent`](../../../../examples/mcp-agent/README.md) profile 端到端桥接了官方无需密钥的 filesystem 服务器，mcp-client README 链接到官方服务器仓库以覆盖其余服务器（github、postgres 等）。其 keyless 冒烟测试启动真实 Loader 树并断言 `mcp__files__*` 已注册；官方服务器也在下述 e2e 层中演练。
+
 ## 测试
 
 覆盖范围按层级列出；每项行为都放在能够表达它的最低成本层级。

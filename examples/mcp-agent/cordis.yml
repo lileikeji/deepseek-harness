@@ -1,0 +1,32 @@
+# Bridge the official keyless MCP filesystem server into the harness. The app bin
+# loads the gitignored root .env into the process environment; a profile that
+# adds an authenticated server (e.g. GitHub) injects its token the same way.
+
+# User-settings document and credential store: identical to headless-agent so a
+# settings.yaml / .credentials.yaml user plane keeps working unchanged.
+- id: settings
+  name: '@deepseek-ai/dsh-settings-file'
+
+- id: credentials
+  name: '@deepseek-ai/dsh-credentials-local'
+
+- id: llm-deepseek
+  name: '@deepseek-ai/dsh-llm-deepseek'
+  config:
+    thinking: enabled
+    reasoningEffort: max
+    models:
+      - id: deepseek-v4-flash
+        contextWindow: 128000
+
+# Official filesystem server over stdio (no API key). Its tools appear to the
+# model as mcp__files__<tool>, scoped to the '.' root directory granted here.
+# One plugin instance per server; see @deepseek-ai/dsh-mcp-client for the full
+# config (stdio + streamable-http, reconnect, per-server timeouts).
+- id: mcp-files
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: files
+    transport: stdio
+    command: npx
+    args: ['-y', '@modelcontextprotocol/server-filesystem', '.']

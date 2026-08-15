@@ -65,6 +65,27 @@
       config:
         enabled: false
 
+    # Optional structured vision tools for text-only agents. The sharp-backed
+    # tools (crop/diff/palette) need no vision route; the LLM-backed tools
+    # enable through settings. Default-off mirrors vision-assist.
+    - id: vision-toolkit
+      name: '@deepseek-ai/dsh-vision-toolkit'
+      config:
+        enabled: false
+
+    # MCP ecosystem bridge (default-off: no instance below, because each MCP
+    # server is one explicit instance). Add rows in a profile or bundle patch
+    # to expose a server's tools as mcp__<serverName>__<tool>:
+    #   - id: mcp-github
+    #     name: '@deepseek-ai/dsh-mcp-client'
+    #     config:
+    #       serverName: github
+    #       transport: stdio
+    #       command: npx
+    #       args: ['-y', '@modelcontextprotocol/server-github']
+    #       env:
+    #         GITHUB_TOKEN: !!js process.env.GITHUB_TOKEN
+
     # The transport-independent default for Agents created by entry points.
     # Settings may supply a saved selection; consumers read it at creation time.
     - id: agent-default-model

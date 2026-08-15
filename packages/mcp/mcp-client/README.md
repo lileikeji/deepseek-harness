@@ -31,6 +31,10 @@ One plugin instance per MCP server in `cordis.yml`:
 
 The model sees `mcp__github__create_issue`, `mcp__web__search`, … — the same server-qualified shape Claude Code and Codex use. HMR hot-swaps: editing the entry triggers disconnect + reconnect without process restart; an unchanged `serverName` reproduces identical tool names.
 
+## Official servers
+
+The [official MCP servers repository](https://github.com/modelcontextprotocol/servers) hosts keyless servers (filesystem, everything, memory, …) and authenticated ones (github, gitlab, postgres, …). The [`examples/mcp-agent`](../../../examples/mcp-agent/README.md) profile bridges the keyless filesystem server end-to-end; copy its row and swap the package and env for the server you want.
+
 ## Config
 
 | Field | Transport | Required | Description |
