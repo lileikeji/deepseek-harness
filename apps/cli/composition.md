@@ -30,6 +30,10 @@ flowchart LR
   cfg --> plugin_dsh_base_user_questions
   plugin_dsh_base_agent["agent<br/>@deepseek-ai/dsh-agent"]
   cfg --> plugin_dsh_base_agent
+  plugin_dsh_base_vision_assist["vision-assist<br/>@deepseek-ai/dsh-vision-assist"]
+  cfg --> plugin_dsh_base_vision_assist
+  plugin_dsh_base_vision_toolkit["vision-toolkit<br/>@deepseek-ai/dsh-vision-toolkit"]
+  cfg --> plugin_dsh_base_vision_toolkit
   plugin_dsh_base_agent_default_model["agent-default-model<br/>@deepseek-ai/dsh-agent-default-model"]
   cfg --> plugin_dsh_base_agent_default_model
   plugin_dsh_base_jobs["jobs<br/>@deepseek-ai/dsh-jobs-local"]
@@ -179,6 +183,8 @@ flowchart LR
 | `session-title-llm` | `@deepseek-ai/dsh-session-title-first-prompt-llm` |
 | `user-questions` | `@deepseek-ai/dsh-user-questions` |
 | `agent` | `@deepseek-ai/dsh-agent` |
+| `vision-assist` | `@deepseek-ai/dsh-vision-assist` |
+| `vision-toolkit` | `@deepseek-ai/dsh-vision-toolkit` |
 | `agent-default-model` | `@deepseek-ai/dsh-agent-default-model` |
 | `jobs` | `@deepseek-ai/dsh-jobs-local` |
 | `llm-retry` | `@deepseek-ai/dsh-llm-retry` |
