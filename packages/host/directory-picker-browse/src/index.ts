@@ -202,6 +202,9 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
     createDirectory: (path, name) => this.createDirectory(path, name),
   }
 
+  /** Cached once per picker: drive availability does not need rescanning on every folder navigation. */
+  private rootsPromise: Promise<DirectoryEntry[]> | undefined
+
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx)
   }
@@ -212,6 +215,19 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
    */
   capability(): DirectoryPickerCapability {
     return this.browseCapability
+  }
+
+  /** Enumerate mounted Windows drive roots; POSIX has one navigable filesystem root already represented by breadcrumbs. */
+  private roots(): Promise<DirectoryEntry[]> {
+    if (this.rootsPromise !== undefined) return this.rootsPromise
+    this.rootsPromise = process.platform === 'win32'
+      ? Promise.all(Array.from({ length: 26 }, (_, index) => {
+        const name = `${String.fromCharCode(65 + index)}:`
+        const path = `${name}\\`
+        return stat(path).then(info => info.isDirectory() ? { name, path, hidden: false } : null, () => null)
+      })).then(items => items.filter((item): item is DirectoryEntry => item !== null))
+      : Promise.resolve([])
+    return this.rootsPromise
   }
 
   private async list(path?: string, signal?: AbortSignal): Promise<DirectoryListing> {
@@ -293,7 +309,7 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
       }
       entries.push(row)
     }
-    return { path: target, home, crumbs: ancestryCrumbs(target), entries, truncated }
+    return { path: target, home, roots: await this.roots(), crumbs: ancestryCrumbs(target), entries, truncated }
   }
 
   private async createDirectory(path: string, name: string): Promise<string> {

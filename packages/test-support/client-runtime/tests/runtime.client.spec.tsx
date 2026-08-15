@@ -391,7 +391,7 @@ describe('workspaces', () => {
       { method: 'createDirectory', args: ['/home/test', 'fresh'] },
     ])
     // Stubs replace the defaults like every sibling method.
-    const listing = { path: '/x', home: '/x', crumbs: [], entries: [] }
+    const listing = { path: '/x', home: '/x', roots: [], crumbs: [], entries: [] }
     const listStub = vi.fn(() => Promise.resolve(listing as never))
     runtime.workspaces.stub('listDirectory', listStub)
     runtime.workspaces.stub('createDirectory', vi.fn(() => Promise.resolve('/x/made' as never)))

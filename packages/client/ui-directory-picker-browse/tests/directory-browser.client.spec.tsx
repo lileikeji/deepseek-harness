@@ -23,6 +23,7 @@ function listingFor(path?: string): DirectoryListing {
     [HOME]: {
       path: HOME,
       home: HOME,
+      roots: [],
       crumbs: [
         { name: '/', path: '/', hidden: false },
         { name: 'home', path: '/home', hidden: false },
@@ -37,6 +38,7 @@ function listingFor(path?: string): DirectoryListing {
     '/': {
       path: '/',
       home: HOME,
+      roots: [],
       crumbs: [{ name: '/', path: '/', hidden: false }],
       entries: [{ name: 'home', path: '/home', hidden: false }],
       truncated: false,
@@ -44,6 +46,7 @@ function listingFor(path?: string): DirectoryListing {
     [`${HOME}/.config`]: {
       path: `${HOME}/.config`,
       home: HOME,
+      roots: [],
       crumbs: [
         { name: '/', path: '/', hidden: false },
         { name: 'home', path: '/home', hidden: false },
@@ -56,6 +59,7 @@ function listingFor(path?: string): DirectoryListing {
     [DOCS]: {
       path: DOCS,
       home: HOME,
+      roots: [],
       crumbs: [
         { name: '/', path: '/', hidden: false },
         { name: 'home', path: '/home', hidden: false },
@@ -68,6 +72,7 @@ function listingFor(path?: string): DirectoryListing {
     [HARNESS]: {
       path: HARNESS,
       home: HOME,
+      roots: [],
       crumbs: [
         { name: '/', path: '/', hidden: false },
         { name: 'home', path: '/home', hidden: false },
@@ -131,6 +136,23 @@ describe('DirectoryBrowser', () => {
     expect(screen.queryByText('.config')).toBeNull()
     expect(screen.getByRole('button', { name: 'browser.home' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '/' })).toBeNull()
+  })
+
+  it('exposes host filesystem roots as a This PC drive picker', async () => {
+    const home = { ...listingFor(), roots: [{ name: 'C:', path: 'C:\\', hidden: false }, { name: 'E:', path: 'E:\\', hidden: false }] }
+    const drive: DirectoryListing = {
+      path: 'E:\\',
+      home: HOME,
+      roots: home.roots,
+      crumbs: [{ name: 'E:\\', path: 'E:\\', hidden: false }],
+      entries: [],
+      truncated: false,
+    }
+    const listDirectory = vi.fn(async (path?: string) => path === 'E:\\' ? drive : home)
+    mount({ listDirectory })
+    await waitFor(() => { expect(screen.getByLabelText('browser.computer')).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: 'E:' }))
+    await waitFor(() => { expect(listDirectory).toHaveBeenLastCalledWith('E:\\', expect.any(AbortSignal)) })
   })
 
   it('shows hidden entries when the toggle is on and hides them again on close', async () => {
@@ -1681,7 +1703,7 @@ describe('DirectoryBrowser', () => {
   })
 
   it('names the create target by its path when the level reports no crumbs', async () => {
-    const bare: DirectoryListing = { path: '/srv/data', home: HOME, crumbs: [], entries: [], truncated: false }
+    const bare: DirectoryListing = { path: '/srv/data', home: HOME, roots: [], crumbs: [], entries: [], truncated: false }
     mount({ listDirectory: vi.fn(async () => bare) })
     await waitFor(() => { expect(screen.getByRole('button', { name: 'browser.newFolder' })).toBeTruthy() })
     await waitFor(() => {

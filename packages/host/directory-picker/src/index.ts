@@ -40,6 +40,8 @@ export interface DirectoryListing {
   path: string
   /** The host account's home directory (breadcrumb "Home" rooting). */
   home: string
+  /** Filesystem roots available for direct navigation (Windows drive letters; absent when served by an older Host). */
+  roots?: DirectoryEntry[]
   /**
    * Ancestor chain from the filesystem root to the listed directory
    * inclusive; every crumb is a jump target (crumb `hidden` is always false).

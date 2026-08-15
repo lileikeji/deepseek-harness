@@ -112,6 +112,21 @@
   min-width: 0;
 }
 
+.rootPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding-right: 6px;
+  border-right: 1px solid var(--dsw-alias-border-l2);
+}
+
+.rootPickerLabel {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .crumb {
   border: none;
   background: transparent;
