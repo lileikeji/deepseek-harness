@@ -111,3 +111,54 @@
   line-height: 1.5;
   color: var(--dsw-alias-label-tertiary);
 }
+
+/* One editable row in a route list: provider input, model input, remove. */
+.routeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.routeInput {
+  composes: input;
+  flex: 1;
+  min-width: 0;
+}
+
+.routeAdd {
+  align-self: flex-start;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.routeAdd:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--dsw-alias-brand-primary);
+}
+
+.routeAdd:disabled {
+  cursor: default;
+}
+
+.routeRemove {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-error);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.routeRemove:disabled {
+  cursor: default;
+}

@@ -128,7 +128,11 @@ export function numberField(field: string): CardFieldSpec {
   }
 }
 
-/** A binary field rendered as a checkbox toggle. */
+/**
+ * A binary field rendered as a checkbox toggle.
+ * @param field - field name inside the namespace section.
+ * @returns the field's conversion spec.
+ */
 export function booleanField(field: string): CardFieldSpec {
   return {
     field,
@@ -152,6 +156,38 @@ export function textField(field: string): CardFieldSpec {
     parse: (text) => {
       const trimmed = text.trim()
       return trimmed === '' ? { kind: 'clear' } : { kind: 'set', value: trimmed }
+    },
+  }
+}
+
+/**
+ * A list of provider/model routes, staged as a JSON document so a list editor
+ * renders each row while the form still treats the whole list as one staged
+ * field. An empty draft clears the field; any draft that is not a JSON array
+ * of provider/model objects blocks the save.
+ * @param field - field name inside the namespace section.
+ * @returns the field's conversion spec.
+ */
+export function routesField(field: string): CardFieldSpec {
+  return {
+    field,
+    format: value => Array.isArray(value) ? JSON.stringify(value) : '[]',
+    parse: (text) => {
+      const trimmed = text.trim()
+      if (trimmed === '') return { kind: 'clear' }
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(trimmed)
+      } catch {
+        return undefined
+      }
+      if (!Array.isArray(parsed)) return undefined
+      for (const entry of parsed) {
+        if (typeof entry !== 'object' || entry === null) return undefined
+        const row = entry as Record<string, unknown>
+        if (typeof row.provider !== 'string' || typeof row.model !== 'string') return undefined
+      }
+      return { kind: 'set', value: parsed }
     },
   }
 }
