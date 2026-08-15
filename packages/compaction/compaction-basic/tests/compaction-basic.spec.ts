@@ -9,6 +9,7 @@ import { CompactionId, toolPairingBalancedAfter, toolPairingBalancedBefore } fro
 import {
   resolveCompactSpec,
   resolveConfig,
+  resolveOutputAwareThreshold,
   resolveTargetPolicy,
 } from '@deepseek-ai/dsh-compaction-basic/src/config.ts'
 import type { CompactionResult } from '@deepseek-ai/dsh-compaction'
@@ -474,6 +475,19 @@ describe('compact configuration and defaults', () => {
     expect(() => resolveCompactSpec(invalidPressure, 0)).toThrow(/positive integer/)
   })
 
+  it('reserves a known output budget when scaling the pressure threshold (opencode-style trigger)', () => {
+    // No known output budget: the plain ratio threshold stands.
+    expect(resolveOutputAwareThreshold(500, 1_000, undefined)).toBe(500)
+    expect(resolveOutputAwareThreshold(500, 1_000, 0)).toBe(500)
+    // A large completion budget shrinks the effective threshold so the request
+    // compacts before dispatch instead of overflowing the window.
+    expect(resolveOutputAwareThreshold(500, 1_000, 600)).toBe(400)
+    expect(resolveOutputAwareThreshold(500, 1_000, 400)).toBe(500)
+    // The threshold never drops below zero or rises above the ratio budget.
+    expect(resolveOutputAwareThreshold(500, 1_000, 2_000)).toBe(0)
+    expect(resolveOutputAwareThreshold(500, 1_000, 100)).toBe(500)
+  })
+
 })
 
 describe('pressure measurement and retention', () => {
@@ -614,6 +628,30 @@ describe('pressure measurement and retention', () => {
     expect(result).not.toBeNull()
     expect(result?.shadowedSeqs.length).toBeGreaterThan(2)
     expect(session.surface.nodes.length).toBeLessThan(8)
+  })
+
+  it('compacts below the ratio threshold when the request reserves a large output budget', async () => {
+    // conversation(3) prices under 500 (ratio threshold at 0.5×1000) but the
+    // request header's maxTokens=600 leaves only 400 for input, so the
+    // output-aware trigger compacts before dispatch.
+    const compact = service({ auto: false, thresholdRatio: 0.5, retainTokens: 180 })
+    const session = conversation(3)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL, maxTokens: 600 } },
+      reason: 'initial',
+    })
+    const result = await compactIfNeeded(compact, session)
+    expect(result).not.toBeNull()
+  })
+
+  it('keeps the plain ratio threshold when no output budget is known', async () => {
+    const compact = service({ auto: false, thresholdRatio: 0.5, retainTokens: 180 })
+    const session = conversation(2)
+    session.append('request/header', {
+      header: { config: { provider: MODEL, model: MODEL } },
+      reason: 'initial',
+    })
+    expect(await compactIfNeeded(compact, session)).toBeNull()
   })
 
   it('counts the durable routed request envelope without putting it on the surface', async () => {
