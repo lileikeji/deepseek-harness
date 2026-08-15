@@ -1,14 +1,27 @@
-$projectRoot = Split-Path -Parent $PSCommandPath
+﻿$projectRoot = Split-Path -Parent $PSCommandPath
 $port = 3081
 $bindHost = '0.0.0.0'
 $url = "http://127.0.0.1:$port"
 $logDirectory = Join-Path $env:TEMP 'deepseek-harness'
+$outLog = Join-Path $logDirectory 'dsh-web-3081.out.log'
+$errLog = Join-Path $logDirectory 'dsh-web-3081.err.log'
 $relayHost = '124.221.145.182'
 $relayUser = 'root'
 $relayApi = 'https://ds.huiliyill.cn/_relay/register'
 $relayKeyPath = Join-Path $env:USERPROFILE '.ssh\tencent_yeu.pem'
 $relayConfigPath = Join-Path $env:USERPROFILE '.dsh\dsh-public-relay.json'
 $settingsPath = Join-Path $env:USERPROFILE '.dsh\settings.yaml'
+
+try { $host.UI.RawUI.WindowTitle = 'DeepSeek Harness Launcher' } catch { }
+
+function Write-Step([string]$msg) {
+  Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $msg)
+}
+
+function Wait-Key {
+  Write-Host "按任意键关闭窗口 ..."
+  try { $null = $host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown') } catch { }
+}
 
 function New-RelaySecret {
   $bytes = New-Object byte[] 32
@@ -22,7 +35,7 @@ function Get-RelayConfig {
     return Get-Content -LiteralPath $relayConfigPath -Raw | ConvertFrom-Json
   }
   if ([string]::IsNullOrWhiteSpace($env:DSH_RELAY_JOIN_TOKEN)) {
-    throw 'This computer has not been registered for the multi-machine relay. Run scripts\setup-dsh-public-relay.ps1 with the registration token first.'
+    throw '本机尚未注册多机中继。请先用注册 token 运行 scripts\setup-dsh-public-relay.ps1。'
   }
   $config = [ordered]@{
     hostId = (New-RelaySecret).Substring(0, 32)
@@ -39,33 +52,58 @@ function Register-RelayHost($config) {
   $response = Invoke-RestMethod -Uri $relayApi -Method Post -Headers @{ Authorization = "Bearer $($config.joinToken)" } `
     -ContentType 'application/json' -Body $body -TimeoutSec 15
   if ($response.ok -ne $true -or $response.port -lt 1) {
-    throw 'The multi-machine relay did not return a valid assigned port.'
+    throw '多机中继未返回有效的分配端口。'
   }
   return $response
 }
 
 function Set-RelayPublicBase([string]$publicBaseUrl) {
-  $content = if (Test-Path -LiteralPath $settingsPath) { Get-Content -LiteralPath $settingsPath -Raw } else { '' }
-  $section = '(?ms)^remote-web-ui:\r?\n(?<body>(?:^  .*\r?\n)*)'
-  $replacement = "remote-web-ui:`n"
-  $changed = $false
-  if ($content -match $section) {
-    $body = $Matches.body
-    if ($body -match '(?m)^  publicBaseUrl:.*$') {
-      $body = [regex]::Replace($body, '(?m)^  publicBaseUrl:.*$', "  publicBaseUrl: $publicBaseUrl")
-    } else {
-      $body = "  publicBaseUrl: $publicBaseUrl`n$body"
-    }
-    $replacement += $body
-    $next = [regex]::Replace($content, $section, $replacement, 1)
-    $changed = $next -ne $content
-    $content = $next
-  } else {
-    $content = "$content`nremote-web-ui:`n  publicBaseUrl: $publicBaseUrl`n  autoTunnel: false`n"
-    $changed = $true
+  # 用 .NET 显式按 UTF-8 读写，避免 PowerShell 5.1 无 BOM 时按 GBK 误解码导致中文名损坏
+  $enc = New-Object System.Text.UTF8Encoding($true)   # UTF-8 带 BOM
+  if (-not (Test-Path -LiteralPath $settingsPath)) {
+    [System.IO.File]::WriteAllText($settingsPath, "remote-web-ui:`r`n  publicBaseUrl: $publicBaseUrl`r`n  autoTunnel: false`r`n", $enc)
+    return $true
   }
-  if ($changed) { Set-Content -LiteralPath $settingsPath -Value $content -Encoding utf8 }
-  return $changed
+  $oldContent = [System.IO.File]::ReadAllText($settingsPath, [System.Text.Encoding]::UTF8)
+  $lines = [System.IO.File]::ReadAllLines($settingsPath, [System.Text.Encoding]::UTF8)
+  $out = New-Object System.Collections.Generic.List[string]
+  $found = $false
+  $i = 0
+  while ($i -lt $lines.Count) {
+    $line = $lines[$i]
+    if ($line -match '^remote-web-ui:\s*$') {
+      $found = $true
+      $out.Add($line)
+      $i++
+      $inserted = $false
+      # 只处理该块后续的缩进行，绝不触碰其它顶层的键（如 pet.name）
+      while ($i -lt $lines.Count -and $lines[$i] -match '^  \S') {
+        if ($lines[$i] -match '^  publicBaseUrl:') {
+          $out.Add("  publicBaseUrl: $publicBaseUrl")
+          $inserted = $true
+        } else {
+          $out.Add($lines[$i])
+        }
+        $i++
+      }
+      if (-not $inserted) { $out.Add("  publicBaseUrl: $publicBaseUrl") }
+      continue
+    }
+    $out.Add($line)
+    $i++
+  }
+  if (-not $found) {
+    if ($out.Count -gt 0 -and $out[$out.Count - 1] -ne '') { $out.Add('') }
+    $out.Add('remote-web-ui:')
+    $out.Add("  publicBaseUrl: $publicBaseUrl")
+    $out.Add('  autoTunnel: false')
+  }
+  $newContent = $out -join "`r`n"
+  if ($newContent -ne $oldContent) {
+    [System.IO.File]::WriteAllText($settingsPath, $newContent, $enc)
+    return $true
+  }
+  return $false
 }
 
 function Test-DshServer {
@@ -93,47 +131,84 @@ function Stop-ObsoleteDshRelays([int]$relayPort) {
     } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 }
 
-$relayConfig = Get-RelayConfig
-$registration = Register-RelayHost $relayConfig
-$relayPort = [int]$registration.port
-$settingsChanged = Set-RelayPublicBase $registration.publicBaseUrl
+try {
+  Write-Step "正在注册中继节点 ..."
+  $relayConfig = Get-RelayConfig
+  $registration = Register-RelayHost $relayConfig
+  $relayPort = [int]$registration.port
+  $publicBaseUrl = $registration.publicBaseUrl
+  Write-Step ("中继注册成功：分配端口 {0}，公网地址 {1}" -f $relayPort, $publicBaseUrl)
 
-if ($settingsChanged -and (Test-DshServer)) {
-  $listener = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($listener) { Stop-Process -Id $listener.OwningProcess -Force }
-}
+  $settingsChanged = Set-RelayPublicBase $publicBaseUrl
 
-if (-not (Test-DshServer)) {
-  $corepack = (Get-Command corepack.cmd -ErrorAction Stop).Source
-  New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
-  $env:DSH_ALLOW_LAN = '1'
-  Start-Process -FilePath $corepack `
-    -ArgumentList @('pnpm', 'dsh', 'web', '--host', $bindHost, '--port', $port, '--trusted-host', 'ds.huiliyill.cn') `
-    -WorkingDirectory $projectRoot `
-    -RedirectStandardOutput (Join-Path $logDirectory 'dsh-web-3081.out.log') `
-    -RedirectStandardError (Join-Path $logDirectory 'dsh-web-3081.err.log') `
-    -WindowStyle Hidden
-  $deadline = (Get-Date).AddSeconds(30)
-  while ((Get-Date) -lt $deadline) {
-    if (Test-DshServer) { break }
-    Start-Sleep -Seconds 1
+  if ($settingsChanged -and (Test-DshServer)) {
+    $listener = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($listener) { Stop-Process -Id $listener.OwningProcess -Force }
   }
-}
 
-if (Test-DshServer) {
-  New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
-  Stop-ObsoleteDshRelays $relayPort
-  if (-not (Test-DshRelay $relayPort)) {
-    $ssh = (Get-Command ssh.exe -ErrorAction Stop).Source
-    if (-not (Test-Path -LiteralPath $relayKeyPath)) { throw "SSH relay key was not found at $relayKeyPath" }
-    Start-Process -FilePath $ssh `
-      -ArgumentList @('-i', $relayKeyPath, '-N', '-T', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=3', '-o', 'StrictHostKeyChecking=accept-new', '-R', "127.0.0.1:$relayPort`:127.0.0.1:$port", "$relayUser@$relayHost") `
-      -RedirectStandardOutput (Join-Path $logDirectory 'dsh-relay.out.log') `
-      -RedirectStandardError (Join-Path $logDirectory 'dsh-relay.err.log') `
+  if (-not (Test-DshServer)) {
+    Write-Step "3081 端口服务未运行，正在启动（首次启动需安装依赖，可能需 1-2 分钟）..."
+    $corepack = (Get-Command corepack.cmd -ErrorAction Stop).Source
+    New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+    $env:DSH_ALLOW_LAN = '1'
+    Start-Process -FilePath $corepack `
+      -ArgumentList @('pnpm', 'dsh', 'web', '--host', $bindHost, '--port', $port, '--trusted-host', 'ds.huiliyill.cn') `
+      -WorkingDirectory $projectRoot `
+      -RedirectStandardOutput $outLog `
+      -RedirectStandardError $errLog `
       -WindowStyle Hidden
+
+    $deadline = (Get-Date).AddSeconds(90)
+    while ((Get-Date) -lt $deadline) {
+      if (Test-DshServer) { break }
+      Start-Sleep -Seconds 5
+      Write-Step "  等待服务就绪 ..."
+    }
   }
-  Start-Process $url
-} else {
-  Add-Type -AssemblyName PresentationFramework
-  [System.Windows.MessageBox]::Show('DeepSeek Harness failed to start. See the log files in your temporary folder.', 'DeepSeek Harness') | Out-Null
+
+  if (Test-DshServer) {
+    Write-Step "服务已就绪：$url"
+    New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+    Stop-ObsoleteDshRelays $relayPort
+    if (-not (Test-DshRelay $relayPort)) {
+      Write-Step "正在建立 SSH 反向隧道 ..."
+      $ssh = (Get-Command ssh.exe -ErrorAction Stop).Source
+      if (-not (Test-Path -LiteralPath $relayKeyPath)) { throw "SSH relay key was not found at $relayKeyPath" }
+      Start-Process -FilePath $ssh `
+        -ArgumentList @('-i', $relayKeyPath, '-N', '-T', '-o', 'BatchMode=yes', '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=3', '-o', 'StrictHostKeyChecking=accept-new', '-R', "127.0.0.1:$relayPort`:127.0.0.1:$port", "$relayUser@$relayHost") `
+        -RedirectStandardOutput (Join-Path $logDirectory 'dsh-relay.out.log') `
+        -RedirectStandardError (Join-Path $logDirectory 'dsh-relay.err.log') `
+        -WindowStyle Hidden
+      Write-Step "SSH 隧道已建立"
+    } else {
+      Write-Step "SSH 隧道已存在"
+    }
+
+    Write-Host ""
+    Write-Step "启动完成！"
+    Write-Host "  本机访问 : $url"
+    Write-Host "  公网访问 : $publicBaseUrl"
+    Write-Host ""
+    Start-Process $url
+    Write-Host "浏览器已打开，按任意键关闭本窗口 ..."
+    try { $null = $host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown') } catch { }
+  } else {
+    Write-Host ""
+    Write-Step "服务启动超时或失败，请查看日志："
+    Write-Host "  输出日志 : $outLog"
+    Write-Host "  错误日志 : $errLog"
+    Write-Host ""
+    Write-Host "---- 输出日志末尾 20 行 ----"
+    if (Test-Path -LiteralPath $outLog) { Get-Content -LiteralPath $outLog -Tail 20 }
+    Write-Host "---- 错误日志末尾 20 行 ----"
+    if (Test-Path -LiteralPath $errLog) { Get-Content -LiteralPath $errLog -Tail 20 }
+    Write-Host ""
+    Wait-Key
+  }
+} catch {
+  Write-Host ""
+  Write-Step ("启动失败：" + $_.Exception.Message)
+  Write-Host "日志目录：$logDirectory"
+  Write-Host ""
+  Wait-Key
 }
