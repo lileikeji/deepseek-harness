@@ -62,7 +62,10 @@ const COMPACTION_INSTRUCTION = [
   '- Capture user feedback and explicit instructions faithfully, especially corrections.',
   '- Do NOT mention this summarization request or that the context was compacted.',
   '- Output only the checkpoint text: do not call any tool or take any other action.',
-  `- If the conversation already contains a ${SUMMARY_OPEN_TAG} block, it is a PRIOR checkpoint. Do not copy it forward verbatim: preserve still-true facts, drop stale ones, and merge newer information into a single consolidated summary under the same structure.`,
+  `- If the conversation already contains a ${SUMMARY_OPEN_TAG} block, it is a PRIOR checkpoint: merge, never copy — produce ONE consolidated summary under the same structure.`,
+  '- Carry forward from the prior checkpoint everything still needed: objectives, user directives and corrections, decisions and their rationale, constraints, preferences, and parallel workstreams — even when the newer conversation does not restate them. Drop only what is finished and no longer needed.',
+  '- The newer conversation is authoritative. Where it conflicts with the prior checkpoint, the conversation wins: state the corrected fact and drop the stale claim.',
+  '- Move completed work from Current Work into the relevant completed section; update Pending Jobs and Next Step to reflect current state; if a previously reported error or blocker is resolved, say so while keeping any detail still needed to continue.',
 ].join('\n')
 
 /** Framing that makes the replacement user message established context. */
