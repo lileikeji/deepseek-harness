@@ -189,6 +189,10 @@ Rejected. The remote name is untrusted, non-unique across deployments, and chang
 
 Rejected. `flattenText()` in the DeepSeek serializer uses `join('')` (no separator) when flattening `ContentBlock[]` to wire format. Multiple text blocks would silently lose inter-block boundaries — a correctness bug. All existing tools return a single TextBlock; the MCP bridge follows suit.
 
+## Ecosystem onboarding
+
+`dsh-base` declares the bridge as a dependency and documents one-instance-per-server wiring in its patch; default-off keeps stock installs unaltered. The runnable [`examples/mcp-agent`](../../../../examples/mcp-agent/README.md) profile bridges the official keyless filesystem server end-to-end, and the mcp-client README links the official servers repository for the rest (github, postgres, …). Its keyless smoke boots the real Loader tree and asserts `mcp__files__*` registration; the official servers are also exercised in the e2e tier below.
+
 ## Testing
 
 Coverage is named per tier; each behavior lives at the cheapest tier that can express it.
