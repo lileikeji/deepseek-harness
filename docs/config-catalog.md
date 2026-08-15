@@ -914,6 +914,8 @@ export interface PiAiProviderProfile {
   apiKeyEnv?: string
   /** Name shown by configuration surfaces; defaults to the route key. */
   displayName?: string
+  /** Keep this route out of ordinary model-selection and provider settings surfaces. */
+  auxiliaryOnly?: boolean
   /**
    * Wire protocol every model on this route speaks. Omission keeps each
    * installed catalog model's own protocol, which is why a catalog route needs
@@ -1079,7 +1081,7 @@ type WithheldThinkingFormat = 'chat-template' | 'qwen-chat-template'
 
 Depends on: `Api` (`@earendil-works/pi-ai`) · `CacheRetention` (`@earendil-works/pi-ai`) · `Model` (`@earendil-works/pi-ai`) · `ModelThinkingLevel` (`@earendil-works/pi-ai`) · `OpenAICompletionsCompat` (`@earendil-works/pi-ai`) · [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts) · `ThinkingBudgets` (`@earendil-works/pi-ai`) · `Transport` (`@earendil-works/pi-ai`)
 
-Source: [`packages/llm/llm-pi-ai/src/config.ts:172`](../packages/llm/llm-pi-ai/src/config.ts)
+Source: [`packages/llm/llm-pi-ai/src/config.ts:174`](../packages/llm/llm-pi-ai/src/config.ts)
 
 <a id="deepseek-aidsh-llm-replay"></a>
 
@@ -2843,6 +2845,82 @@ export type ApprovalPolicy = 'ask' | 'never'
 
 Source: [`packages/interaction/user-approval/src/index.ts:177`](../packages/interaction/user-approval/src/index.ts)
 
+<a id="deepseek-aidsh-vision-assist"></a>
+
+## `@deepseek-ai/dsh-vision-assist`
+
+Requires: `llm`
+
+```ts config-catalog
+/** Composition defaults. Settings can replace these values without restart. */
+export interface Config extends VisionAssistSettings {}
+
+/** Settings read before each eligible turn, allowing live updates. */
+export interface VisionAssistSettings {
+  /** Whether visual assistance runs on image-bearing turns. */
+  enabled?: boolean
+  /** Explicit vision routes in failover order. */
+  routes?: VisionRouteConfig[]
+  /** Provider route key for the auxiliary vision model (single-route form). */
+  provider?: string
+  /** Model id for the auxiliary vision model (single-route form). */
+  model?: string
+  /** Maximum output tokens per auxiliary vision call. */
+  maxTokens?: number
+  /** When true, discover image-capable models from the model list when none is configured. */
+  autoDiscover?: boolean
+  /** Provider routes whose models are ALL treated as vision candidates, even without an image-modality declaration. */
+  visionProviders?: string[]
+}
+
+/** One explicit vision route a user names in settings. */
+export interface VisionRouteConfig {
+  /** Provider route key that owns the model. */
+  provider: string
+  /** Model id to call. */
+  model: string
+}
+```
+
+Source: [`packages/context/vision-assist/src/index.ts:80`](../packages/context/vision-assist/src/index.ts)
+
+<a id="deepseek-aidsh-vision-toolkit"></a>
+
+## `@deepseek-ai/dsh-vision-toolkit`
+
+Requires: `tools` · `llm`
+
+```ts config-catalog
+/** Composition defaults. Settings can replace these values without restart. */
+export interface Config extends VisionToolkitSettings {}
+
+/** Settings read before each eligible call, allowing live updates. */
+export interface VisionToolkitSettings {
+  /** Whether the vision route chain is enabled. */
+  enabled?: boolean
+  /** Explicit vision routes in failover order. */
+  routes?: VisionRouteConfig[]
+  /** Maximum output tokens per auxiliary vision call. */
+  maxTokens?: number
+  /** When true, also discover image-capable models from the model list. */
+  autoDiscover?: boolean
+  /** Provider routes whose models are ALL treated as vision candidates, even without an image-modality declaration. */
+  visionProviders?: string[]
+  /** Explicit Chromium-family executable for vision_html_shot, when auto-detection fails. */
+  browserPath?: string
+}
+
+/** One explicit vision route a user names in settings (provider/model, no token cap). */
+export interface VisionRouteConfig {
+  /** Provider route key that owns the model. */
+  provider: string
+  /** Model id to call. */
+  model: string
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/config.ts:43`](../packages/context/vision-toolkit/src/config.ts)
+
 <a id="deepseek-aidsh-web"></a>
 
 ## `@deepseek-ai/dsh-web`
@@ -2914,6 +2992,28 @@ export interface Config {
 ```
 
 Source: [`packages/web/web-fetch-http/src/index.ts:34`](../packages/web/web-fetch-http/src/index.ts)
+
+<a id="deepseek-aidsh-web-search-anysearch"></a>
+
+## `@deepseek-ai/dsh-web-search-anysearch`
+
+Requires: `web`
+
+```ts config-catalog
+/** Plugin config (all optional — `apply` fills env-var and constant defaults). */
+export interface Config {
+  /** Literal AnySearch API key; prefer {@link apiKeyEnv} so no secret enters configuration files. */
+  apiKey?: string
+  /** Credential reference resolved for each search; defaults to `ANYSEARCH_API_KEY`. */
+  apiKeyEnv?: string
+  /** Endpoint base; `/search` is appended. Defaults to the public API. */
+  baseURL?: string
+  /** Default result count when a request carries no `maxResults`. */
+  numResults?: number
+}
+```
+
+Source: [`packages/web/web-search-anysearch/src/index.ts:40`](../packages/web/web-search-anysearch/src/index.ts)
 
 <a id="deepseek-aidsh-web-search-deepseek"></a>
 

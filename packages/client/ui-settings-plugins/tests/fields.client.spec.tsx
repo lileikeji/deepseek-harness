@@ -7,6 +7,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SecretField, ValueField } from '../src/client/fields.tsx'
+import { VisionAssistCard, type VisionAssistCardProps } from '../src/client/VisionAssistCard.tsx'
+import { en, type PluginsSettingsLocaleKey } from '../src/client/locales.ts'
+import type { VisionAssistCardState } from '../src/client/vision-assist-card-controller.ts'
 
 afterEach(cleanup)
 
@@ -152,5 +155,64 @@ describe('SecretField', () => {
     )
 
     expect(screen.getByLabelText('API key')).toHaveProperty('disabled', true)
+  })
+})
+
+describe('VisionAssistCard', () => {
+  function card(routesText = '[]') {
+    const state = {
+      available: true,
+      writable: true,
+      dirty: false,
+      invalid: false,
+      saving: false,
+      failed: false,
+      enabled: { text: 'true', overridden: false, invalid: false },
+      routes: { text: routesText, overridden: routesText !== '[]', invalid: false },
+      provider: { text: '', overridden: false, invalid: false },
+      model: { text: '', overridden: false, invalid: false },
+      maxTokens: { text: '1200', overridden: false, invalid: false },
+      apiKey: { text: '', overridden: false, invalid: false },
+      apiKeyConfigured: false,
+      apiKeyWritable: true,
+    } as VisionAssistCardState
+    const edit = vi.fn()
+    const props = {
+      t: (key: PluginsSettingsLocaleKey) => en[key],
+      save: vi.fn(),
+      discard: vi.fn(),
+      edit,
+      resetField: vi.fn(),
+      useVisionAssistCard: <T,>(selector: (s: VisionAssistCardState) => T) => selector(state),
+    } as unknown as VisionAssistCardProps
+    render(<VisionAssistCard {...props} />)
+    // The card renders its controls only once its header is expanded.
+    fireEvent.click(screen.getByRole('button', { name: 'Show settings: Visual assistance' }))
+    return { edit }
+  }
+
+  it('adds a route row and stages the JSON list', () => {
+    const { edit } = card()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add vision route' }))
+
+    expect(screen.getByLabelText('Provider route 1')).toBeTruthy()
+    expect(edit).toHaveBeenCalledWith('routes', '[{"provider":"","model":""}]')
+  })
+
+  it('edits a row into the staged list', () => {
+    const { edit } = card('[{"provider":"a","model":"m1"}]')
+
+    fireEvent.change(screen.getByLabelText('Provider route 1'), { target: { value: 'b' } })
+
+    expect(edit).toHaveBeenCalledWith('routes', '[{"provider":"b","model":"m1"}]')
+  })
+
+  it('removes a row from the staged list', () => {
+    const { edit } = card('[{"provider":"a","model":"m1"},{"provider":"c","model":"m3"}]')
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]!)
+
+    expect(edit).toHaveBeenCalledWith('routes', '[{"provider":"c","model":"m3"}]')
   })
 })

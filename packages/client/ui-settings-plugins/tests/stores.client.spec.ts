@@ -5,9 +5,10 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { stubSettingsScope, type StubSettingsScope } from '@deepseek-ai/dsh-client-test-runtime'
-import { CardForm, numberField, textField } from '../src/client/card-form.ts'
+import { CardForm, numberField, routesField, textField } from '../src/client/card-form.ts'
 import { AgentLoopCardController, type AgentLoopSettings } from '../src/client/agent-loop-card-controller.ts'
 import { BashCardController, type BashSettings } from '../src/client/bash-card-controller.ts'
+import { VisionAssistCardController, type VisionAssistSettings } from '../src/client/vision-assist-card-controller.ts'
 import { WebSearchCardController, type WebSearchSettings } from '../src/client/web-search-card-controller.ts'
 
 /** Make the stub behave like a Host that accepts every write. */
@@ -270,6 +271,98 @@ describe('CardForm', () => {
     host.publish({ status: 'unavailable' })
 
     expect(subject.shell()).toMatchObject({ available: false, writable: false })
+  })
+
+  it('stages a route list as one JSON field and saves it', async () => {
+    const host = stubSettingsScope<Record<string, unknown>>()
+    acceptWrites(host)
+    const subject = new CardForm(host.scope, [routesField('routes')])
+    host.publish({ status: 'ready', writable: true, value: {}, base: {}, user: {} })
+
+    subject.actions().edit('routes', '[{"provider":"a","model":"m1"},{"provider":"b","model":"m2"}]')
+
+    expect(subject.field('routes')).toEqual({
+      text: '[{"provider":"a","model":"m1"},{"provider":"b","model":"m2"}]',
+      overridden: true,
+      invalid: false,
+    })
+    await subject.save()
+
+    expect(host.set.mock.calls).toEqual([[ 'routes', [{ provider: 'a', model: 'm1' }, { provider: 'b', model: 'm2' }] ]])
+  })
+
+  it('renders stored routes back into the JSON draft', () => {
+    const host = stubSettingsScope<Record<string, unknown>>()
+    const subject = new CardForm(host.scope, [routesField('routes')])
+    host.publish({
+      status: 'ready',
+      writable: true,
+      value: { routes: [{ provider: 'a', model: 'm1' }] },
+      base: {},
+      user: { routes: [{ provider: 'a', model: 'm1' }] },
+    })
+
+    expect(subject.field('routes')).toEqual({
+      text: JSON.stringify([{ provider: 'a', model: 'm1' }]),
+      overridden: true,
+      invalid: false,
+    })
+  })
+
+  it('blocks a save when the route draft is not a provider/model list', async () => {
+    const host = stubSettingsScope<Record<string, unknown>>()
+    const subject = new CardForm(host.scope, [routesField('routes')])
+    host.publish({ status: 'ready', writable: true, value: {}, base: {}, user: {} })
+
+    subject.actions().edit('routes', 'not json')
+    expect(subject.field('routes').invalid).toBe(true)
+
+    subject.actions().edit('routes', '[{"provider":"a"}]')
+    expect(subject.field('routes').invalid).toBe(true)
+    expect(subject.shell().invalid).toBe(true)
+
+    subject.actions().edit('routes', '')
+    expect(subject.shell().invalid).toBe(false)
+  })
+})
+
+describe('VisionAssistCardController', () => {
+  it('stages the routes list through the card actions', () => {
+    const host = stubSettingsScope<VisionAssistSettings>()
+    const credentials = credentialsApi(true)
+    const controller = new VisionAssistCardController(host.scope, credentials.api)
+    host.publish({ status: 'ready', writable: true, value: { enabled: true }, user: {} })
+    const face = controller.inject()
+
+    face.edit('routes', '[{"provider":"a","model":"m1"}]')
+
+    expect(face.hooks.visionAssistCard.getSnapshot().routes).toEqual({
+      text: '[{"provider":"a","model":"m1"}]',
+      overridden: true,
+      invalid: false,
+    })
+    expect(face.hooks.visionAssistCard.getSnapshot().dirty).toBe(true)
+  })
+
+  it('projects stored routes into the JSON draft', () => {
+    const host = stubSettingsScope<VisionAssistSettings>()
+    const credentials = credentialsApi(true)
+    const controller = new VisionAssistCardController(host.scope, credentials.api)
+    host.publish({
+      status: 'ready',
+      writable: true,
+      value: { routes: [{ provider: 'a', model: 'm1' }] },
+      base: {},
+      user: { routes: [{ provider: 'a', model: 'm1' }] },
+    })
+
+    const state = controller.inject().hooks.visionAssistCard.getSnapshot()
+
+    expect(state.routes).toEqual({
+      text: JSON.stringify([{ provider: 'a', model: 'm1' }]),
+      overridden: true,
+      invalid: false,
+    })
   })
 })
 

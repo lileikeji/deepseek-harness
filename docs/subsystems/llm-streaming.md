@@ -352,6 +352,8 @@ interface LlmProviderInfo {
   id: string
   /** Human-readable provider name for selectors and diagnostics. */
   name: string
+  /** True when the route is reserved for an internal auxiliary workflow. */
+  auxiliaryOnly?: boolean
 }
 ```
 
@@ -376,6 +378,8 @@ interface LlmConfigurableProvider {
    * object; empty when the whole section is the profile.
    */
   settingsPath: readonly string[]
+  /** True when the route is reserved for an internal auxiliary workflow. */
+  auxiliaryOnly?: boolean
   /**
    * Whether the owning adapter knows this route only because configuration
    * declared it — a gateway or self-hosted server it ships nothing about.

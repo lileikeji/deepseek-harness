@@ -1,0 +1,41 @@
+/** The bundled vision-tools skill and its registration payload. */
+
+export const VISION_TOOLS_SKILL_NAME = 'vision-tools'
+
+/** The bundled skill body: which tool to use, the workflow, and the rules. */
+export const VISION_TOOLS_SKILL = [
+  '# Vision tools for text-only agents',
+  '',
+  'You are running against a primary model that cannot see images. Use the',
+  'vision_* tools to do visual work: they route images through a failover chain',
+  'of configured vision routes plus auto-discovered image-capable models, or',
+  'process them locally.',
+  '',
+  '## Choosing a tool',
+  '',
+  '- vision_glance — answer a focused question about an image, or OCR its text.',
+  '- vision_ground — locate one object or label and return its pixel bounding box.',
+  '- vision_detect — enumerate the elements in an image (or a region) as a list.',
+  '- vision_crop — cut a pixel region into a new image attachment.',
+  '- vision_pixel_diff — compare two screenshots and report changed pixels plus a heatmap.',
+  '- vision_dominant_colors — extract the image dominant palette.',
+  '- vision_long_screenshot_ocr — OCR a tall or scrolling screenshot in slices.',
+  '- vision_trace — trace the dark shapes into an editable SVG path.',
+  '- vision_extract_fg — remove a solid or smooth background and return a transparent PNG.',
+  '- vision_html_shot — render an HTML document to a PNG screenshot.',
+  '',
+  '## Workflow',
+  '',
+  '1. Look at the whole image once with vision_glance or vision_detect.',
+  '2. Locate the element you care about with vision_ground.',
+  '3. Crop the region and re-inspect it at full fidelity (vision_crop then vision_glance).',
+  '4. Verify by acting and re-screenshotting, then vision_pixel_diff before/after.',
+  '',
+  '## Rules',
+  '',
+  '- Pass the user actual intent as question/target; never request a generic description.',
+  '- Prefer the smallest region that answers the question.',
+  '- Verify coordinates against the image dimensions before acting on them.',
+  '- To hedge an answer, pass ensemble: true to vision_glance or vision_detect to run every route at once.',
+  '- For tall images, use vision_long_screenshot_ocr instead of one vision_glance OCR call.',
+].join('\n')

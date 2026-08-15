@@ -106,6 +106,21 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'The host commits accepted images before session events; provider adapters resolve authorized durable references into provider-native content.',
   },
   {
+    key: 'visionAssist',
+    pkg: 'vision-assist',
+    title: 'Passive image-to-text visual assistance',
+    mode: 'core',
+    consumers: ['agent-loop'],
+    note: 'Converts image-bearing user turns into shared text context for text-only primary models, with an intent-aware focus hint and auto-discovered multimodal fallback.',
+  },
+  {
+    key: 'visionToolkit',
+    pkg: 'vision-toolkit',
+    title: 'Active structured vision tools and route service',
+    mode: 'core',
+    note: 'Registers the vision_* tools and the route/analyze service; LLM-backed tools fail over across explicit and auto-discovered image-capable routes, or run every route in ensemble mode.',
+  },
+  {
     key: 'llm',
     pkg: 'llm',
     title: 'LLM adapter registry',
