@@ -264,8 +264,16 @@
 .diffBody,
 .readBody,
 .searchBody,
-.webBody {
+.webBody,
+.imageBody {
   margin: 4px 0 4px 4px;
+}
+
+/* A tool-returned image gallery (image_generate etc.) sits under the IN/OUT
+   card with the same column indent as the other expanded bodies. The gallery
+   tiles its own thumbnails, so this wrapper only owns the row rhythm. */
+.imageBody {
+  display: flex;
 }
 
 /* The recovery footer for a capped search: the result text (its `Full … stored

@@ -1,11 +1,12 @@
 /** Card-aware output body for the selected Tool call in details. */
 import { DiffBlock, ReadBlock, SearchBlock, TerminalBlock, WebBlock } from '@deepseek-ai/dsh-client-ui-primitives'
+import { ImageGallery, type ImageLoader, type MessageImageLabels } from '@deepseek-ai/dsh-client-ui-attachment'
 import type { ToolDetailsProps } from '../contract/slots.ts'
 import { diffCardModel } from './models/diff-card-model.ts'
 import { readCardModel } from './models/read-card-model.ts'
 import { searchCardModel } from './models/search-card-model.ts'
 import { terminalBlockLabels, terminalCardModel } from './models/terminal-card-model.ts'
-import { resultText } from './models/tool-call-model.ts'
+import { resultImageBlocks, resultText } from './models/tool-call-model.ts'
 import { webCardModel } from './models/web-card-model.ts'
 import css from './ToolDetails.module.css'
 
@@ -13,6 +14,7 @@ import css from './ToolDetails.module.css'
 interface ToolDetailsContentProps {
   block: ToolDetailsProps['block']
   cwd?: ToolDetailsProps['cwd']
+  loadImage?: ImageLoader
   t: ToolDetailsProps['t']
 }
 
@@ -22,7 +24,7 @@ interface ToolDetailsContentProps {
  * @param props - selected call slice, workspace root, and locale seat.
  * @returns the details output body.
  */
-export function ToolDetails({ block, cwd, t }: ToolDetailsContentProps) {
+export function ToolDetails({ block, cwd, loadImage, t }: ToolDetailsContentProps) {
   const terminal = terminalCardModel(block, cwd)
   if (terminal !== null) {
     return (
@@ -58,9 +60,29 @@ export function ToolDetails({ block, cwd, t }: ToolDetailsContentProps) {
     )
   }
   if (!('kind' in block)) return <div className={css.empty}>{t('details.running')}</div>
+  const images = resultImageBlocks(block)
+  const imageLoader = loadImage ?? (() => Promise.reject(new Error(t('image.serviceUnavailable'))))
+  const imageLabels: MessageImageLabels = {
+    image: t('image.label'),
+    open: t('image.openOriginal'),
+    openNamed: label => t('image.openOriginalLabel', { label }),
+    loading: t('image.loading'),
+    loadFailed: t('image.loadFailed'),
+    lightbox: { dialog: t('image.preview'), close: t('image.closePreview') },
+  }
+  const text = resultText(block)
   return (
-    <pre className={css.code} data-error={block.isError || undefined}>
-      {resultText(block)}
-    </pre>
+    <>
+      {images.length > 0 && (
+        <div className={css.imageBody}>
+          <ImageGallery images={images} load={imageLoader} align="start" labels={imageLabels} />
+        </div>
+      )}
+      {text !== '' && (
+        <pre className={css.code} data-error={block.isError || undefined}>
+          {text}
+        </pre>
+      )}
+    </>
   )
 }

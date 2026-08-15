@@ -136,6 +136,7 @@ describe('render branch tails', () => {
         useStore={bindSnapshotSelector(chat)}
         actions={chat.actions}
         closeDetails={vi.fn()}
+        loadImage={() => Promise.resolve('data:image/png;base64,stub')}
         t={t}
       />,
     )
@@ -193,6 +194,7 @@ describe('render branch tails', () => {
         useStore={bindSnapshotSelector(chat)}
         actions={chat.actions}
         closeDetails={vi.fn()}
+        loadImage={() => Promise.resolve('data:image/png;base64,stub')}
         t={t}
       />,
     )
