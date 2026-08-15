@@ -10,6 +10,7 @@ import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import type { ToolSchema } from '@deepseek-ai/dsh-llm'
+import LlmRuntime from '@deepseek-ai/dsh-llm'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { createScope } from '@deepseek-ai/dsh-scope'
@@ -60,6 +61,7 @@ import * as ToolTasks from '@deepseek-ai/dsh-tool-jobs'
 import * as ToolTodo from '@deepseek-ai/dsh-tool-todo'
 import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
 import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
+import * as VisionToolkit from '@deepseek-ai/dsh-vision-toolkit'
 import VmWorkflowEngine from '@deepseek-ai/dsh-workflow-worker-thread'
 import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
@@ -550,6 +552,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-vision-toolkit',
+    dir: 'vision-toolkit',
+    source: 'packages/context/vision-toolkit/src/tools.ts',
+    requires: ['ctx.tools', 'ctx.llm (execution time, LLM-backed tools)', 'ctx.attachments and ctx.fs (execution time)', 'ctx.systemPrompt'],
+    writes: ['tool/call', 'tool/result', 'durable attachment (vision_crop and vision_pixel_diff)'],
+    async mount(ctx) {
+      await ctx.plugin(LlmRuntime)
+      await ctx.plugin(VisionToolkit)
+    },
+    note:
+      'The sharp-backed tools (vision_crop, vision_pixel_diff, vision_dominant_colors) run locally over the attachment store; the LLM-backed tools route an image plus the agent\'s task-focused prompt through a configured auxiliary vision route.',
   },
 ]
 

@@ -41,6 +41,7 @@
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
+| `@deepseek-ai/dsh-vision-toolkit` | `vision_crop`、`vision_detect`、`vision_dominant_colors`、`vision_extract_fg`、`vision_glance`、`vision_ground`、`vision_html_shot`、`vision_long_screenshot_ocr`、`vision_pixel_diff`、`vision_trace` | `ctx.tools`、`ctx.llm（执行时，基于 LLM 的工具）`、`ctx.attachments and ctx.fs（执行时）`、`ctx.systemPrompt` | `tool/call`、`tool/result`、`durable attachment（vision_crop 与 vision_pixel_diff）` | - | 基于 sharp 的工具（vision_crop、vision_pixel_diff、vision_dominant_colors）在附件存储上本地运行；基于 LLM 的工具把图像连同 agent 的任务聚焦提示路由到配置的辅助视觉路由。 |
 
 <a id="deepseek-aidsh-tool-ask-user"></a>
 
@@ -1876,3 +1877,775 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 来源：[`packages/web/tool-web/src/index.ts`](../packages/web/tool-web/src/index.ts)
 
 web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。
+
+<a id="deepseek-aidsh-vision-toolkit"></a>
+
+## `@deepseek-ai/dsh-vision-toolkit`
+
+### `vision_crop`
+
+Cut a pixel region out of an image and persist it as a new durable image attachment.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to crop (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "description": "The inclusive pixel region to cut, in original-image coordinates.",
+      "additionalProperties": false,
+      "properties": {
+        "x1": {
+          "type": "integer"
+        },
+        "y1": {
+          "type": "integer"
+        },
+        "x2": {
+          "type": "integer"
+        },
+        "y2": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ]
+    }
+  },
+  "required": [
+    "image",
+    "region"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_detect`
+
+Enumerate the visible elements in an image (or a region) in reading order, then list the named entities and the relations between them, with verbatim text and pixel boxes.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to enumerate (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "description": "Optional pixel region to enumerate instead of the whole image.",
+      "additionalProperties": false,
+      "properties": {
+        "x1": {
+          "type": "integer"
+        },
+        "y1": {
+          "type": "integer"
+        },
+        "x2": {
+          "type": "integer"
+        },
+        "y2": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x1",
+        "y1",
+        "x2",
+        "y2"
+      ]
+    },
+    "hint": {
+      "type": "string",
+      "description": "Optional element kind to focus on, e.g. \"buttons\"."
+    },
+    "ensemble": {
+      "type": "boolean",
+      "description": "When true, run every available vision route concurrently and return each answer (default false: first-success failover)."
+    }
+  },
+  "required": [
+    "image"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_dominant_colors`
+
+Extract the most frequent colors of an image and return their hex, RGB, and coverage fraction.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to analyze (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "count": {
+      "type": "integer",
+      "description": "Number of palette entries to return (default 5)."
+    }
+  },
+  "required": [
+    "image"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_extract_fg`
+
+Remove the background of an image (solid or smooth backgrounds) and return the foreground as a transparent PNG attachment. Local; no model call.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to extract the foreground from.",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "tolerance": {
+      "type": "integer",
+      "description": "RGB distance below which a pixel counts as background (default 40)."
+    }
+  },
+  "required": [
+    "image"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_glance`
+
+Ask a focused question about an image (or OCR its text) and receive a text answer. Use this to look at an image when the primary model is text-only.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to inspect (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "question": {
+      "type": "string",
+      "description": "What to report about the image, e.g. a question, or \"OCR all visible text\"."
+    },
+    "ensemble": {
+      "type": "boolean",
+      "description": "When true, run every available vision route concurrently and return each answer (default false: first-success failover)."
+    }
+  },
+  "required": [
+    "image",
+    "question"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_ground`
+
+Locate one object, label, or UI element in an image and return its inclusive pixel bounding box in original-image coordinates.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to search (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "target": {
+      "type": "string",
+      "description": "The object, label, or UI element to locate."
+    }
+  },
+  "required": [
+    "image",
+    "target"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_html_shot`
+
+Render an HTML document to a PNG screenshot through a headless Chromium-family browser. Needs a headless browser (set browserPath in Settings when auto-detection fails).
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "html": {
+      "type": "string",
+      "description": "The complete HTML document to render."
+    },
+    "width": {
+      "type": "integer",
+      "description": "Viewport width in pixels (default 1280)."
+    },
+    "height": {
+      "type": "integer",
+      "description": "Viewport height in pixels (default 800)."
+    }
+  },
+  "required": [
+    "html"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_long_screenshot_ocr`
+
+OCR a tall or scrolling screenshot by slicing it into overlapping bands and OCRing each band, preserving reading order.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The tall image to OCR (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "band_height": {
+      "type": "integer",
+      "description": "Slice height in pixels (default 1500)."
+    },
+    "overlap": {
+      "type": "integer",
+      "description": "Overlap between consecutive slices in pixels (default 200)."
+    }
+  },
+  "required": [
+    "image"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_pixel_diff`
+
+Compare two screenshots pixel by pixel and return changed-pixel statistics plus a heatmap image attachment.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "before": {
+      "type": "object",
+      "description": "The before image (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "after": {
+      "type": "object",
+      "description": "The after image (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    },
+    "threshold": {
+      "type": "integer",
+      "description": "Per-channel max-delta threshold above which a pixel counts as changed (default 16)."
+    }
+  },
+  "required": [
+    "before",
+    "after"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+### `vision_trace`
+
+Trace the dark shapes of a flat high-contrast image (an icon, logo, or line art) into an editable SVG path. Local and deterministic; no model call.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "The image to trace (a file path or a durable attachment).",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Workspace-relative or absolute path to a PNG/JPEG/WebP/GIF image file."
+        },
+        "attachment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attachmentId": {
+              "type": "string",
+              "description": "Content-addressed attachment id."
+            },
+            "mediaType": {
+              "type": "string",
+              "enum": [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif"
+              ]
+            },
+            "bytes": {
+              "type": "integer"
+            },
+            "width": {
+              "type": "integer"
+            },
+            "height": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attachmentId",
+            "mediaType",
+            "bytes",
+            "width",
+            "height"
+          ]
+        }
+      }
+    }
+  },
+  "required": [
+    "image"
+  ]
+}
+```
+
+Source: [`packages/context/vision-toolkit/src/tools.ts`](../packages/context/vision-toolkit/src/tools.ts)
+
+The sharp-backed tools (vision_crop, vision_pixel_diff, vision_dominant_colors) run locally over the attachment store; the LLM-backed tools route an image plus the agent's task-focused prompt through a configured auxiliary vision route.

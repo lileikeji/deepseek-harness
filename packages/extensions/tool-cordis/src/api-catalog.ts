@@ -2024,6 +2024,50 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'visionAssist',
+    summary: 'Runtime capability consumed by the prompt admission boundary.',
+    description: 'Runtime capability consumed by the prompt admission boundary.',
+    methods: [
+      {
+        signature: 'canAnalyzeImages(): boolean',
+        description: 'True when image turns can be converted into shared text context.',
+        parameters: [],
+        returns: 'whether an explicit vision route is configured and enabled.',
+      },
+    ],
+  },
+  {
+    key: 'visionToolkit',
+    summary: 'Runtime capability the vision tools and other plugins can consume.',
+    description: 'Runtime capability the vision tools and other plugins can consume.',
+    methods: [
+      {
+        signature: 'routes(signal: AbortSignal): Promise<VisionRoute[]>',
+        description: 'Resolve the ordered candidate vision routes (explicit, then discovered).',
+        parameters: [{ name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the ordered routes, or an empty list when disabled and none discovered.',
+      },
+      {
+        signature: 'analyze(ref: ImageAttachmentRef, prompt: string, signal: AbortSignal): Promise<string>',
+        description: 'Analyze one image across the route chain with first-success failover.',
+        parameters: [{ name: 'ref', description: 'the durable image to analyze.' }, { name: 'prompt', description: 'the task-focused request.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'the first route\'s plain-text answer.',
+      },
+      {
+        signature: 'analyzeAll(ref: ImageAttachmentRef, prompt: string, signal: AbortSignal): Promise<{ text: string; route: VisionRoute }[]>',
+        description: 'Analyze one image across every route concurrently and return each answer.',
+        parameters: [{ name: 'ref', description: 'the durable image to analyze.' }, { name: 'prompt', description: 'the task-focused request.' }, { name: 'signal', description: 'caller cancellation.' }],
+        returns: 'one result per successful route.',
+      },
+      {
+        signature: 'browserPath(): string | undefined',
+        description: 'The configured headless-browser executable, when one is set.',
+        parameters: [],
+        returns: 'the configured browser path, or undefined.',
+      },
+    ],
+  },
+  {
     key: 'web',
     summary: 'The web access service.',
     description: 'The web access service. Registered as `ctx.web` (one instance per context).\n\nSelection semantics (resolved at execution time, never order-dependent):\n\n- A configured id that is registered and `available()` → that provider.\n- A configured id not registered → `WEB_PROVIDER_CONFIGURED_MISSING`.\n- A configured id registered but unavailable → `WEB_PROVIDER_CONFIGURED_UNAVAILABLE`.\n- No id configured, exactly one registered usable provider → that provider.\n- No id configured, multiple usable providers → `WEB_PROVIDER_AMBIGUOUS`.\n- No id configured, no usable provider → `WEB_PROVIDER_UNAVAILABLE`.',
@@ -2244,6 +2288,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'Handle one failed model-request attempt before the loop retries or closes its step.',
     description: 'Handle one failed model-request attempt before the loop retries or closes its step. A listener returns `{ kind: \'retry\' }` without calling `next()` when it owns recovery, or calls `next()` to delegate. The default `undefined` leaves the failure terminal.',
     parameters: [{ name: 'payload', description: '.signal - the turn abort signal. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.' }],
+  },
+  {
+    name: 'agent/request-messages',
+    mode: 'waterfall',
+    signature: '\'agent/request-messages\'(this: Scoped<Agent>, payload: { agent: Agent; messages: Message[]; turn: number; step: number; signal: AbortSignal }, next: () => Promise<Message[]>): Promise<Message[]>',
+    summary: 'Replace the derived transcript for one primary-model request.',
+    description: 'Replace the derived transcript for one primary-model request. The durable session surface remains unchanged; listeners must only remove or transform information that is represented by a durable companion message.',
+    parameters: [{ name: 'payload', description: '.signal - the current turn\'s explicit abort signal. Scope-filtered dispatch (`@deepseek-ai/dsh-scope`): agent-scoped listeners receive only that agent.' }],
   },
   {
     name: 'agent/session-start',
@@ -3275,7 +3327,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LlmConfigurableProvider',
-    declaration: 'export interface LlmConfigurableProvider {\n    provider: string;\n    displayName: string;\n    settingsNs: string;\n    settingsPath: readonly string[];\n    declared?: boolean;\n}',
+    declaration: 'export interface LlmConfigurableProvider {\n    provider: string;\n    displayName: string;\n    settingsNs: string;\n    settingsPath: readonly string[];\n    auxiliaryOnly?: boolean;\n    declared?: boolean;\n}',
   },
   {
     name: 'LlmDiscoveredModel',
@@ -3303,7 +3355,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LlmProviderInfo',
-    declaration: 'export interface LlmProviderInfo {\n    id: string;\n    name: string;\n}',
+    declaration: 'export interface LlmProviderInfo {\n    id: string;\n    name: string;\n    auxiliaryOnly?: boolean;\n}',
   },
   {
     name: 'LlmReasoningEffortInfo',
@@ -4528,6 +4580,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'UserQuestionProvider',
     declaration: 'export interface UserQuestionProvider {\n    ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>;\n}',
+  },
+  {
+    name: 'VisionRoute',
+    declaration: 'export interface VisionRoute {\n    provider: string;\n    model: string;\n    maxTokens: number;\n}',
   },
   {
     name: 'WebBootEntry',

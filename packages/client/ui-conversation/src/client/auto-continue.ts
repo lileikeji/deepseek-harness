@@ -28,51 +28,59 @@ function needsContinuation(snapshot: ConversationSnapshot): boolean {
 }
 
 /**
- * Reissues an interrupted foreground task after its session has fully
- * rehydrated. The session log remains the authority: a finished assistant
- * message suppresses recovery, while the generated continuation prompt lets
- * the agent continue from its existing durable history.
+ * Reissues an interrupted task for every open session, not only the currently
+ * selected one, so a task interrupted in any project directory keeps going
+ * after its session has rehydrated. The session log remains the authority: a
+ * finished assistant message suppresses recovery, while the generated
+ * continuation prompt lets the agent continue from its existing durable
+ * history.
  */
 export class AutoContinueController {
-  private currentId: SessionId | undefined
-  private unlistenSession: (() => void) | undefined
+  private unlistenList: (() => void) | undefined
+  private sessionUnlisteners = new Map<SessionId, () => void>()
   private inFlight = new Set<SessionId>()
 
   constructor(private readonly sessions: ISessions) {}
 
+  /**
+   * Attach the controller to a plugin context and observe every listed session.
+   * @param ctx - the plugin context owning the auto-continue lifecycle.
+   */
   attach(ctx: Context): void {
-    const unlistenList = this.sessions.list.subscribe(() => { this.observeCurrent() })
+    this.unlistenList = this.sessions.list.subscribe(() => { this.observeAll() })
     ctx.effect(() => {
-      this.observeCurrent()
+      this.observeAll()
       return () => {
-        unlistenList()
-        this.unlistenSession?.()
-        this.unlistenSession = undefined
-        this.currentId = undefined
+        this.unlistenList?.()
+        this.unlistenList = undefined
+        for (const unlisten of this.sessionUnlisteners.values()) unlisten()
+        this.sessionUnlisteners.clear()
       }
     }, 'conversation: auto continue')
   }
 
-  private observeCurrent(): void {
-    const currentId = this.sessions.list.getSnapshot().current
-    if (currentId === this.currentId) {
-      this.tryContinue(currentId)
-      return
+  private observeAll(): void {
+    const snapshot = this.sessions.list.getSnapshot()
+    // Drop subscriptions for sessions that left the list.
+    for (const id of [...this.sessionUnlisteners.keys()]) {
+      if (snapshot.byId[id] === undefined) {
+        this.sessionUnlisteners.get(id)?.()
+        this.sessionUnlisteners.delete(id)
+      }
     }
-
-    this.unlistenSession?.()
-    this.unlistenSession = undefined
-    this.currentId = currentId
-    if (currentId === undefined) return
-
-    const session = this.sessions.binding(currentId)?.session
-    if (session === undefined) return
-    this.unlistenSession = session.subscribe(() => { this.tryContinue(currentId) })
-    this.tryContinue(currentId)
+    // Subscribe every listed session, so a task interrupted in any project
+    // directory resumes even after the user switches to another one.
+    for (const id of snapshot.ids) {
+      if (this.sessionUnlisteners.has(id)) continue
+      const session = this.sessions.binding(id)?.session
+      if (session === undefined) continue
+      this.sessionUnlisteners.set(id, session.subscribe(() => { this.tryContinue(id) }))
+      this.tryContinue(id)
+    }
   }
 
-  private tryContinue(id: SessionId | undefined): void {
-    if (id === undefined || this.inFlight.has(id)) return
+  private tryContinue(id: SessionId): void {
+    if (this.inFlight.has(id)) return
     const row = this.sessions.list.getSnapshot().byId[id]
     const session = this.sessions.binding(id)?.session
     if (row === undefined || row.running || session === undefined) return

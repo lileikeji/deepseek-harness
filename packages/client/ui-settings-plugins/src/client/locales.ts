@@ -15,6 +15,9 @@ export type PluginsSettingsLocaleKey =
   | 'visionAssistProvider' | 'visionAssistProviderHint' | 'visionAssistModel' | 'visionAssistModelHint'
   | 'visionAssistMaxTokens' | 'visionAssistMaxTokensHint' | 'visionAssistApiKey' | 'visionAssistApiKeyHint'
   | 'visionAssistApiKeySet' | 'visionAssistApiKeyUnset'
+  | 'visionAssistRoutes' | 'visionAssistRoutesHint'
+  | 'visionAssistAddRoute' | 'visionAssistRemoveRoute'
+  | 'visionAssistRouteProviderPlaceholder' | 'visionAssistRouteModelPlaceholder'
 
 /** English copy. */
 export const en: Record<PluginsSettingsLocaleKey, string> = {
@@ -69,6 +72,12 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   visionAssistApiKeyHint: 'Stored outside the settings file and used only by the visual provider route.',
   visionAssistApiKeySet: 'A visual key is configured.',
   visionAssistApiKeyUnset: 'No visual key is configured; image assistance is unavailable until one is set.',
+  visionAssistRoutes: 'Visual model routes',
+  visionAssistRoutesHint: 'Multiple vision models, tried in order until one answers; a dead route is skipped without error.',
+  visionAssistAddRoute: 'Add vision route',
+  visionAssistRemoveRoute: 'Remove',
+  visionAssistRouteProviderPlaceholder: 'Provider route',
+  visionAssistRouteModelPlaceholder: 'Model id',
 }
 
 /** Simplified Chinese copy. */
@@ -124,4 +133,10 @@ export const zh: Record<PluginsSettingsLocaleKey, string> = {
   visionAssistApiKeyHint: '密钥独立存储，仅由视觉提供方路由使用。',
   visionAssistApiKeySet: '视觉密钥已配置。',
   visionAssistApiKeyUnset: '尚未配置视觉密钥，图片辅助暂不可用。',
+  visionAssistRoutes: '视觉模型路由',
+  visionAssistRoutesHint: '可配置多个视觉模型，按顺序尝试直到成功；失效模型会被跳过而不报错。',
+  visionAssistAddRoute: '添加视觉路由',
+  visionAssistRemoveRoute: '删除',
+  visionAssistRouteProviderPlaceholder: '提供方路由',
+  visionAssistRouteModelPlaceholder: '模型 ID',
 }
