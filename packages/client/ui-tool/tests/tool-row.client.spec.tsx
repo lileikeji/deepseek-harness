@@ -149,10 +149,15 @@ describe('tool-call-model', () => {
       .toBe('{\n  "code": ""\n}')
   })
 
-  it('resultText flattens text blocks verbatim, other shapes as JSON, empty error content to name: code', () => {
+  it('resultText flattens text blocks verbatim, renders images as labeled placeholders, empty error content to name: code', () => {
     expect(resultText(result({ content: [{ type: 'text', text: 'a\nb' }] }))).toBe('a\nb')
+    // A returned/generated image renders as a labeled placeholder (the image
+    // itself is shown by the message gallery); a named attachment shows its name.
     expect(resultText(result({ content: [{ type: 'text', text: 'a' }, { type: 'image', data: 'x' } as never] })))
-      .toBe(`a\n${JSON.stringify({ type: 'image', data: 'x' }, null, 2)}`)
+      .toBe('a\n🖼️ [图片]')
+    expect(resultText(result({ content: [{ type: 'text', text: 'a' },
+      { type: 'image', data: 'x', attachment: { name: 'chart.png' } } as never] })))
+      .toBe('a\n🖼️ [图片: chart.png]')
     expect(resultText(result({ content: [], isError: true, error: { name: 'ToolError', code: 'denied' } })))
       .toBe('ToolError: denied')
     expect(resultText(result({ content: [] }))).toBe('')

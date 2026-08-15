@@ -108,6 +108,13 @@ export function resultText(node: ToolResultNode): string {
   const parts: string[] = []
   for (const block of node.content) {
     if (block.type === 'text') parts.push(block.text)
+    else if (block.type === 'image') {
+      // A generated/returned image renders as a labeled placeholder instead of
+      // a JSON blob: the image itself is shown by the message gallery when the
+      // turn carries it, and the placeholder keeps the tool row scannable.
+      const name = block.attachment?.name
+      parts.push(name !== undefined ? `🖼️ [图片: ${name}]` : '🖼️ [图片]')
+    }
     else parts.push(JSON.stringify(block, null, 2))
   }
   if (parts.length === 0 && node.error !== undefined) {
