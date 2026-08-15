@@ -108,19 +108,23 @@ export function resultText(node: ToolResultNode): string {
   const parts: string[] = []
   for (const block of node.content) {
     if (block.type === 'text') parts.push(block.text)
-    else if (block.type === 'image') {
-      // A generated/returned image renders as a labeled placeholder instead of
-      // a JSON blob: the image itself is shown by the message gallery when the
-      // turn carries it, and the placeholder keeps the tool row scannable.
-      const name = block.attachment?.name
-      parts.push(name !== undefined ? `🖼️ [图片: ${name}]` : '🖼️ [图片]')
-    }
+    // A generated/returned image contributes no flattened text: the render
+    // layer shows the bytes through the attachment gallery, so a JSON blob or
+    // emoji placeholder would only duplicate the image in the tool row.
+    else if (block.type === 'image') continue
     else parts.push(JSON.stringify(block, null, 2))
   }
   if (parts.length === 0 && node.error !== undefined) {
     parts.push(`${node.error.name}: ${node.error.code}`)
   }
   return parts.join('\n')
+}
+
+/** Image blocks a settled tool result carries, in result order. */
+export type ImageResultBlock = Extract<ToolResultNode['content'][number], { type: 'image' }>
+
+export function resultImageBlocks(node: ToolResultNode): readonly ImageResultBlock[] {
+  return node.content.filter((block): block is ImageResultBlock => block.type === 'image')
 }
 
 function parseArgs(argsRaw: string): unknown {

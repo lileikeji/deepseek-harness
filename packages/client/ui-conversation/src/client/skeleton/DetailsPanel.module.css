@@ -92,3 +92,9 @@
 .code[data-error] {
   color: var(--dsw-alias-state-error-primary);
 }
+
+/* A tool-returned image gallery in the details Output section; the gallery
+   tiles its own thumbnails, so only the section rhythm belongs here. */
+.imageBody {
+  margin-bottom: 12px;
+}
