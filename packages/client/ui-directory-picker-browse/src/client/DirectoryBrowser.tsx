@@ -686,6 +686,10 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
     ? null
     : readDraft(crumbSource, pathDraft, scanned.current).tail
   const crumbs = crumbSource === null ? [] : displayCrumbs(crumbSource, t('browser.home'))
+  // A newly deployed client can briefly meet an older Host during a rolling
+  // restart; retain the original home-only browser until that Host supplies
+  // the optional drive-root list.
+  const roots = crumbSource?.roots ?? []
   const crumbTail = crumbs.at(-1)?.path
   useEffect(() => {
     const trail = crumbTrailRef.current
@@ -812,6 +816,22 @@ export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen,
               ? (
                 <>
                   <span className={css.crumbTrail} role="navigation" ref={crumbTrailRef}>
+                    {roots.length > 0 && (
+                      <span className={css.rootPicker} aria-label={t('browser.computer')}>
+                        <span className={css.rootPickerLabel}>{t('browser.computer')}</span>
+                        {roots.map(root => (
+                          <button
+                            key={root.path}
+                            type="button"
+                            className={css.crumb}
+                            disabled={parentInert}
+                            onClick={() => { navigate(root.path) }}
+                          >
+                            {root.name}
+                          </button>
+                        ))}
+                      </span>
+                    )}
                     {crumbs.map((crumb, index) => (
                       <span key={crumb.path} className={css.crumbSeat}>
                         {index > 0 && <IconChevronRightOutline14 size={12} className={css.crumbChevron} />}
