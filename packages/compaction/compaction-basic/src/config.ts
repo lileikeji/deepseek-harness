@@ -130,6 +130,31 @@ export function resolveTargetPolicy(
  * @param contextWindow - positive adapter-owned capacity for that target.
  * @returns detached immutable pressure and retention budgets.
  */
+/**
+ * Account for the routed request's output budget when deciding whether
+ * pressure warrants compaction, mirroring the opencode compaction trigger:
+ * the effective threshold shrinks when the request reserves a large output
+ * span, so a request that would overflow `contextWindow` with its output
+ * compacts before dispatch instead of failing. A request without a known
+ * output budget keeps the plain ratio threshold.
+ *
+ * @param thresholdTokens - the ratio-scaled threshold for the routed model.
+ * @param contextWindow - positive adapter-owned capacity for that target.
+ * @param outputBudget - reserved output tokens (undefined when unknown).
+ * @returns the effective pressure threshold, always below `contextWindow`.
+ */
+export function resolveOutputAwareThreshold(
+  thresholdTokens: number,
+  contextWindow: number,
+  outputBudget: number | undefined,
+): number {
+  if (outputBudget === undefined || outputBudget <= 0) return thresholdTokens
+  // Reserve the output span; never let the threshold exceed the window or
+  // drop below zero (an output budget alone cannot force unconditional compaction).
+  const outputAware = contextWindow - outputBudget
+  return Math.min(thresholdTokens, Math.max(0, outputAware))
+}
+
 export function resolveCompactSpec(
   policy: ResolvedTargetPolicy,
   contextWindow: number,

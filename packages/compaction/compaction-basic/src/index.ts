@@ -19,6 +19,7 @@ import type {} from '@deepseek-ai/dsh-compaction-tool-result-pruner'
 import {
   resolveCompactSpec,
   resolveConfig,
+  resolveOutputAwareThreshold,
   resolveTargetPolicy,
   TargetPressureConfigError,
 } from './config.ts'
@@ -290,7 +291,8 @@ export class BasicCompactionEngine extends CompactionEngine {
       return this.compactRegion(range.start, range.end, agent, signal)
     }
 
-    const context = (await this.ctx.llm.resolveModelInfo(target.provider, target.model, signal)).context
+    const resolvedInfo = await this.ctx.llm.resolveModelInfo(target.provider, target.model, signal)
+    const context = resolvedInfo.context
     assertNoActiveCompaction(agent.session, 'automatic pressure compaction')
     const targetKey = `${target.provider}/${target.model}`
     if (context === undefined) {
@@ -301,7 +303,15 @@ export class BasicCompactionEngine extends CompactionEngine {
       )
     }
     const spec = resolveCompactSpec(policy, context.contextWindow)
-    if (measurement.totalTokens < spec.thresholdTokens) return null
+    // Reserve the routed request's output span when one is known (mirroring
+    // the opencode trigger): a large completion budget can overflow the window
+    // even when the message side sits below the plain ratio threshold. The
+    // request header's explicit maxTokens wins; the adapter's configured
+    // default applies when the caller did not set one.
+    const header = agent.session.requestHeader()?.config
+    const outputBudget = header?.maxTokens ?? resolvedInfo.defaultMaxTokens
+    const effectiveThreshold = resolveOutputAwareThreshold(spec.thresholdTokens, context.contextWindow, outputBudget)
+    if (measurement.totalTokens < effectiveThreshold) return null
 
     // Once pressure qualifies, land the model-free pass before choosing a
     // summary range, then remeasure through the singleton replay fold.
@@ -309,7 +319,7 @@ export class BasicCompactionEngine extends CompactionEngine {
       prune.pruneSession(agent.session)
       measurement = meter.measure(agent.session)
     }
-    if (measurement.totalTokens < spec.thresholdTokens) return null
+    if (measurement.totalTokens < effectiveThreshold) return null
 
     let result: CompactionResult | null = null
     for (let attempt = 0; attempt <= spec.compactionRetries; attempt += 1) {
