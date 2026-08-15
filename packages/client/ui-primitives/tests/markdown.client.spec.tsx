@@ -516,3 +516,30 @@ describe('JsonBlock', () => {
     expect(body).toContain('截断')
   })
 })
+
+describe('MarkdownText attachment images', () => {
+  it('resolves an attachment: image reference through the loader to an <img>', async () => {
+    const loader = (id: string) => Promise.resolve(id === 'sha256:abc' ? 'blob:fox' : undefined)
+    const { container } = render(
+      <MarkdownText text={'![狐狸](attachment:sha256:abc)'} attachmentLoader={loader} />,
+    )
+    // Before resolution the alt text is shown.
+    expect(container.textContent).toContain('狐狸')
+    // The loader resolves to a blob URL and the image appears.
+    const img = await screen.findByRole('img')
+    expect(img.getAttribute('src')).toBe('blob:fox')
+    expect(img.getAttribute('alt')).toBe('狐狸')
+  })
+
+  it('keeps the alt-text fallback for an attachment reference without a loader', () => {
+    const { container } = render(<MarkdownText text={'![狐狸](attachment:sha256:abc)'} />)
+    expect(container.textContent).toContain('狐狸')
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('keeps absolute HTTP(S) images direct', () => {
+    const { container } = render(<MarkdownText text={'![图](https://example.com/a.png)'} />)
+    const img = container.querySelector('img')
+    expect(img?.getAttribute('src')).toBe('https://example.com/a.png')
+  })
+})

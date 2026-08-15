@@ -16,7 +16,7 @@
  * may add node types this renderer has no mapping for.
  */
 
-import { Fragment, createElement } from 'react'
+import { Fragment, createElement, useEffect, useState } from 'react'
 import type { Key, ReactNode } from 'react'
 import type * as Md from 'mdast'
 import type {} from 'mdast-util-math'
@@ -59,6 +59,36 @@ function remoteImageUrl(url: string): string | undefined {
     // Same single failure mode as above: not an absolute URL.
     return undefined
   }
+}
+
+/** Resolve one `attachment:<id>` markdown image reference to a browser URL. */
+export type AttachmentLoader = (attachmentId: string) => Promise<string | undefined>
+
+/** The attachment id when `url` is an `attachment:<id>` reference, else undefined. */
+function attachmentReferenceId(url: string): string | undefined {
+  if (!url.startsWith('attachment:')) return undefined
+  const id = url.slice('attachment:'.length)
+  return id.length === 0 ? undefined : id
+}
+
+/** An `attachment:<id>` markdown image: resolves the id through the loader on mount. */
+function AttachmentImage({ attachmentId, alt, loader, className }: {
+  attachmentId: string
+  alt: string
+  loader: AttachmentLoader
+  className?: string | undefined
+}): ReactNode {
+  const [url, setUrl] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    let cancelled = false
+    Promise.resolve(loader(attachmentId)).then((resolved) => {
+      if (cancelled || resolved === undefined) return
+      setUrl(resolved)
+    }).catch(() => { /* failed resolution keeps the alt-text fallback */ })
+    return () => { cancelled = true }
+  }, [attachmentId, loader])
+  if (url === undefined) return <span className={css.imageAlt}>{alt}</span>
+  return <img className={className} src={url} alt={alt} loading="lazy" decoding="async" />
 }
 
 /** Link/image reference targets collected from a document (first definition per identifier wins, as in CommonMark). */
@@ -125,6 +155,8 @@ export interface MarkdownRenderContext {
   readonly codeLabels: MarkdownCodeLabels | undefined
   /** Inline-code file mentions; absent wherever no opener vocabulary exists. */
   readonly fileMentions: MarkdownFileMentions | undefined
+  /** Resolves `attachment:<id>` markdown image references; absent = they render as alt text. */
+  readonly attachmentLoader?: AttachmentLoader | undefined
   /** Inside an anchor's children: interactive mentions must not nest there. */
   readonly inLink?: boolean
   /** Reference targets visible to this pass. */
@@ -279,7 +311,7 @@ function renderNode(node: Md.RootContent, key: Key, context: MarkdownRenderConte
     case 'linkReference':
       return renderLinkReference(node, key, context)
     case 'image':
-      return renderImage(node.url, node.alt ?? '', key)
+      return renderImage(node.url, node.alt ?? '', key, context.attachmentLoader)
     case 'imageReference':
       return renderImageReference(node, key, context)
     case 'footnoteReference':
@@ -468,22 +500,39 @@ function inlineCodeHttpUrl(value: string): string | undefined {
   }
 }
 
-function renderImage(url: string, alt: string, key: Key): ReactNode {
+function renderImage(
+  url: string,
+  alt: string,
+  key: Key,
+  attachmentLoader?: AttachmentLoader | undefined,
+): ReactNode {
   const imageSrc = remoteImageUrl(sanitizeUrl(normalizeUri(url)))
-  if (imageSrc === undefined) {
-    return <span key={key} className={css.imageAlt}>{alt}</span>
+  if (imageSrc !== undefined) {
+    return (
+      <img
+        key={key}
+        className={css.image}
+        src={imageSrc}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+      />
+    )
   }
-  return (
-    <img
-      key={key}
-      className={css.image}
-      src={imageSrc}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-    />
-  )
+  const attachmentId = attachmentReferenceId(url)
+  if (attachmentId !== undefined && attachmentLoader !== undefined) {
+    return (
+      <AttachmentImage
+        key={key}
+        attachmentId={attachmentId}
+        alt={alt}
+        loader={attachmentLoader}
+        className={css.image}
+      />
+    )
+  }
+  return <span key={key} className={css.imageAlt}>{alt}</span>
 }
 
 /** The bracketed source text a reference reverts to when its definition is missing. */
@@ -516,7 +565,7 @@ function renderImageReference(
 ): ReactNode {
   const definition = context.targets.definitions.get(node.identifier.toUpperCase())
   if (definition === undefined) return `![${node.alt ?? ''}${referenceSuffix(node)}`
-  return renderImage(definition.url, node.alt ?? '', key)
+  return renderImage(definition.url, node.alt ?? '', key, context.attachmentLoader)
 }
 
 function renderFootnoteReference(
