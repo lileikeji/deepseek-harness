@@ -1,0 +1,81 @@
+{
+  "bodyText": "SSH\n设置\n通用设置\n模型\n技能\n插件\nAgent 预设\n自动继续\n插件市场\nWeChat\n插件\n侧边卡片\n打开配置文件\n关闭\nAgent 预设\n对此后新建的会话生效。运行中的会话保持它开始时的预设。\nRouter Flash (opencode-go)\n权限\n选择新会话的默认权限模式\nFull access\n语言\n中文\n外观\n浅色\n深色\n跟随系统\n繁忙时 Enter 键行为\n仅在智能体运行时生效；Cmd/Ctrl+Enter 使用另一行为\n排队发送\n探索未至之境\n预览版\ndeepseek-harness\nRouter Flash (opencode-go)\nFull access\nDeepSeek V4 Flash\nMax\n详情\n点击消息流中的工具行查看详情\nExplorer\ndeepseek-harness\ndeepseek-harness\n.agents\n.claude\n.git\n.github\n.tmp-cdp-settings\n.tmp-cdp-settings2\n.tmp-cdp-settings3\napps\nassets\ndocs\nexamples\nnative\nnode_modules\npackages\npatches\npython\nscripts\nvendor\nwebsite\n.dsh-relay-nginx.conf\n.editorconfig\n.gitattributes\n.gitignore\n.gitlab-ci.yml\n.jscpd.json\n.oxlintrc.json\n.oxlintrc.staged.json\n.rgignore\n.tmp-cdp-settings.mjs\n.tmp-cdp-settings2.mjs\n.tmp-cdp-settings3.mjs\n.tmp-undici-test.mjs\n.tmp-wechat-repro.mjs\n.tmp-wechat-repro2.mjs\nAGENTS.md\nBENCHMARK.md\nCLAUDE.md\nCONTRIBUTING.i18n.yaml\nCONTRIBUTING.md\nCONTRIBUTING.zh.md\nknip.json\nlaunch-dsh.ps1\nlefthook.yml\nLICENSE\npackage.json\npnpm-lock.yaml\npnpm-workspace.yaml\npreload-sharp.cjs\npytest.ini\nREADME.i18n.yaml\nREADME.md\nREADME.zh.md\nTHIRD_PARTY_NOTICES.md\ntsconfig.base.client.json\ntsconfig.base.json\ntsconfig.client.json\ntsconfig.client.tsbuildinfo\ntsconfig.host.json\ntsconfig.host.tsbuildinfo\ntsconfig.json\ntsdown.config.ts\nvitest.config.ts\nvitest.e2e.config.ts\nvitest.shared.ts\nvitest.snapshot.config.ts\nvitest.web-stress.config.ts\nvitest.web.config.ts\nvitest.web.perf.config.ts",
+  "dialogs": [
+    {
+      "text": "设置\n通用设置\n模型\n技能\n插件\nAgent 预设\n自动继续\n插件市场\nWeChat\n插件\n侧边卡片\n打开配置文件\n关闭\nAgent 预设\n对此后新建的会话生效。运行中的会话保持它开始时的预设。\nRouter Flash (opencode-go)\n权限\n选择新会话的默认权限模式\nFull access\n语言\n中文\n外观\n浅色\n深色\n跟随系统\n繁忙时 Enter 键行为\n仅在智能体运行时生效；Cmd/Ctrl+Enter 使用另一行为\n排队发送",
+      "buttons": [
+        "通用设置",
+        "模型",
+        "技能",
+        "插件",
+        "Agent 预设",
+        "自动继续",
+        "插件市场",
+        "WeChat",
+        "插件",
+        "侧边卡片",
+        "打开配置文件",
+        "关闭",
+        "Router Flash (opencode-go)",
+        "Full access",
+        "中文",
+        "浅色",
+        "深色",
+        "跟随系统",
+        "排队发送"
+      ]
+    }
+  ],
+  "navButtons": [
+    {
+      "text": "通用设置",
+      "aria": "",
+      "current": "true"
+    },
+    {
+      "text": "模型",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "技能",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "插件",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "Agent 预设",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "自动继续",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "插件市场",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "WeChat",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "插件",
+      "aria": "",
+      "current": null
+    },
+    {
+      "text": "侧边卡片",
+      "aria": "",
+      "current": null
+    }
+  ]
+}

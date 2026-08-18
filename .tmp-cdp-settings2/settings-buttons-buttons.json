@@ -1,0 +1,554 @@
+[
+  {
+    "text": "",
+    "aria": "打开侧边栏",
+    "title": "",
+    "cls": "_0zVHba_iconButton _0zVHba_toggle"
+  },
+  {
+    "text": "",
+    "aria": "新建会话",
+    "title": "",
+    "cls": "_0zVHba_newSession"
+  },
+  {
+    "text": "SSH",
+    "aria": "SSH",
+    "title": "远程 SSH 运维面板",
+    "cls": "mL8Uca_entry"
+  },
+  {
+    "text": "",
+    "aria": "添加工作区",
+    "title": "",
+    "cls": "FvJS0G_iconButton"
+  },
+  {
+    "text": "",
+    "aria": "搜索会话",
+    "title": "",
+    "cls": "FvJS0G_searchButton"
+  },
+  {
+    "text": "",
+    "aria": "移动端远程控制",
+    "title": "移动端远程控制",
+    "cls": "fThDlq_trigger"
+  },
+  {
+    "text": "deepseek-harness",
+    "aria": "选择工作区",
+    "title": "",
+    "cls": "d01wsG_workspace"
+  },
+  {
+    "text": "Router Flash (opencode-go)",
+    "aria": "",
+    "title": "即将开始的这个会话所用的 Agent 预设",
+    "cls": "ZkU74G_seat"
+  },
+  {
+    "text": "",
+    "aria": "命令",
+    "title": "",
+    "cls": "iWaE3q_add"
+  },
+  {
+    "text": "Full access",
+    "aria": "访问模式，当前：Full access",
+    "title": "",
+    "cls": "Q76F8q_trigger"
+  },
+  {
+    "text": "DeepSeek V4 Flash\nMax",
+    "aria": "选择模型，当前 DeepSeek V4 Flash，推理等级 Max",
+    "title": "DeepSeek V4 Flash · Max",
+    "cls": "_4RSlUW_trigger"
+  },
+  {
+    "text": "",
+    "aria": "发送消息",
+    "title": "",
+    "cls": "iWaE3q_primary"
+  },
+  {
+    "text": "",
+    "aria": "关闭详情",
+    "title": "",
+    "cls": "nJX7NG_close"
+  },
+  {
+    "text": "",
+    "aria": "展开底部面板",
+    "title": "",
+    "cls": "W-zNGW_toggleButton"
+  },
+  {
+    "text": "",
+    "aria": "折叠侧边栏",
+    "title": "",
+    "cls": "W-zNGW_toggleButton"
+  },
+  {
+    "text": "",
+    "aria": "关闭",
+    "title": "",
+    "cls": "W-zNGW_tabClose"
+  },
+  {
+    "text": "",
+    "aria": "新建标签页",
+    "title": "新建标签页",
+    "cls": "W-zNGW_tabBarPlus"
+  },
+  {
+    "text": "",
+    "aria": "刷新",
+    "title": "刷新",
+    "cls": "W-zNGW_iconButton"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "@文件",
+    "aria": "@文件",
+    "title": "@文件",
+    "cls": "W-zNGW_explorerRef"
+  },
+  {
+    "text": "",
+    "aria": "折叠底部面板",
+    "title": "",
+    "cls": "W-zNGW_bottomClose"
+  },
+  {
+    "text": "",
+    "aria": "新建标签页",
+    "title": "新建标签页",
+    "cls": "W-zNGW_tabBarPlus"
+  },
+  {
+    "text": "",
+    "aria": "",
+    "title": "资源管理器",
+    "cls": "W-zNGW_paneCard"
+  },
+  {
+    "text": "",
+    "aria": "",
+    "title": "源代码管理",
+    "cls": "W-zNGW_paneCard"
+  },
+  {
+    "text": "",
+    "aria": "",
+    "title": "任务管理",
+    "cls": "W-zNGW_paneCard"
+  },
+  {
+    "text": "",
+    "aria": "",
+    "title": "终端",
+    "cls": "W-zNGW_paneCard"
+  },
+  {
+    "text": "",
+    "aria": "",
+    "title": "浏览器",
+    "cls": "W-zNGW_paneCard"
+  }
+]

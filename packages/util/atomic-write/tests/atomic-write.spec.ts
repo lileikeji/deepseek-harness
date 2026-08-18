@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import { lstat, mkdir, mkdtemp, readFile, readdir, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -58,5 +59,21 @@ describe('withFileLock', () => {
       called = true
     })).rejects.toThrow(/ENOENT|ENOTDIR|not a directory/i)
     expect(called).toBe(false)
+  })
+
+  it('breaks an orphaned lock whose recorded owner process is gone', async () => {
+    const dir = await scratch()
+    const target = join(dir, 'doc.yaml')
+    // A child that has already exited provides a PID that is provably dead.
+    const child = spawn(process.execPath, ['-e', ''])
+    await new Promise<void>(resolve => child.on('exit', () => resolve()))
+    expect(child.pid).toBeTruthy()
+    await writeFile(`${target}.lock`, `${child.pid}\n`, { mode: 0o600 })
+
+    let called = false
+    await withFileLock(target, async () => { called = true })
+    expect(called).toBe(true)
+    // The lock was replaced by this process then released on completion.
+    await expect(readFile(`${target}.lock`, 'utf8')).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })

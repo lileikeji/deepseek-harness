@@ -38,10 +38,8 @@
 }
 
 .panel {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  z-index: 100;
+  /* Position/right/bottom/z-index come inline from the portal in ContextMeter.tsx,
+     which escapes the composer seat's sticky stacking context to sit above Settings. */
   box-sizing: border-box;
   width: 264px;
   padding: 12px;

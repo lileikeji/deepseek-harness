@@ -4,7 +4,8 @@
  * Renders nothing until a provider reports both pressure and a route
  * capacity. */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { UseProjection } from '@deepseek-ai/dsh-client-runtime/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@deepseek-ai/dsh-token-meter/client'
@@ -41,7 +42,9 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
   const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ right: number; bottom: number } | null>(null)
   const rootRef = useRef<HTMLSpanElement | null>(null)
+  const panelRef = useRef<HTMLDivElement | null>(null)
   const context = contextOccupancy(pressure)
   const available = context !== null
 
@@ -55,7 +58,8 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
   useEffect(() => {
     if (!open || !available) return
     const onPointerDown = (e: PointerEvent): void => {
-      if (e.target instanceof Node && rootRef.current?.contains(e.target) === true) return
+      if (e.target instanceof Node
+        && (rootRef.current?.contains(e.target) === true || panelRef.current?.contains(e.target) === true)) return
       setOpen(false)
     }
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -66,6 +70,32 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [available, open])
+
+  // The panel portals to <body> with fixed viewport coordinates: the composer
+  // seat is a `position: sticky; z-index: 7` stacking context, so an in-tree
+  // panel can never paint above the Settings overlay (z-index 1000).
+  useLayoutEffect(() => {
+    if (!open || !available) {
+      setPos(null)
+      return
+    }
+    const update = (): void => {
+      const el = rootRef.current
+      if (el === null) return
+      const rect = el.getBoundingClientRect()
+      setPos({
+        right: window.innerWidth - rect.right,
+        bottom: window.innerHeight - rect.top + 8,
+      })
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
     }
   }, [available, open])
 
@@ -112,8 +142,8 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
           </svg>
         </button>
       </Tooltip>
-      {open && (
-        <div className={css.panel} role="dialog" aria-label={t('context.used')}>
+      {open && pos !== null && createPortal(
+        <div ref={panelRef} className={css.panel} role="dialog" aria-label={t('context.used')} style={{ position: 'fixed', right: pos.right, bottom: pos.bottom, zIndex: 1001 }}>
           <div className={css.header}>
             {/* Empty sides collapse through `.headline:empty` so the locale that
                 needs no leading (or trailing) text spends no header gap. */}
@@ -146,7 +176,8 @@ export function ContextMeter({ useProjection, t }: ContextMeterProps) {
               ))}
             </dl>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </span>
   )
