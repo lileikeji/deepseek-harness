@@ -110,7 +110,10 @@
 .overlayLayer {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  /* Above the Settings overlay (z-index 1000): shell.overlay modals opened from
+     inside Settings (e.g. the token-usage stats panel) must paint on top of it,
+     not behind it. Their own z-index values are scoped to this layer. */
+  z-index: 1100;
   pointer-events: none;
 }
 

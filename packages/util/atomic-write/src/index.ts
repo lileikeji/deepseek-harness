@@ -11,7 +11,7 @@
  */
 
 import { randomBytes } from 'node:crypto'
-import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 /**
@@ -67,6 +67,31 @@ export async function writeFileAtomic(filename: string, content: string, options
 function isEEXIST(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | null)?.code === 'EEXIST'
 }
+/**
+ * Whether an existing lock file's recorded owner is provably gone.
+ * process.kill(pid, 0) probes existence without signaling: on POSIX a live
+ * same-user process returns normally and a dead one throws ESRCH; on Windows a
+ * live process throws EPERM (signaling unsupported) while a dead one throws
+ * ESRCH. Any other outcome — unreadable file, non-numeric PID — means the lock
+ * cannot be proven stale, so the caller keeps waiting rather than guessing.
+ * @param lockPath - the <file>.lock path written by withFileLock.
+ * @returns true only when the owner PID is confirmed dead.
+ */
+async function lockOwnerStale(lockPath: string): Promise<boolean> {
+  let pid: number
+  try {
+    pid = Number.parseInt((await readFile(lockPath, 'utf8')).trim(), 10)
+  } catch {
+    return false
+  }
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch (error) {
+    return (error as NodeJS.ErrnoException | null)?.code === 'ESRCH'
+  }
+}
 
 /**
  * Writer-lock protocol constants. These are robustness invariants of the
@@ -83,9 +108,11 @@ const LOCK_TIMEOUT_MS = 2_000
  * lock is a `wx`-created sibling (`<filename>.lock`); paired with the
  * rename-based commit of {@link writeFileAtomic}, readers stay lock-free and
  * only writers contend. Contention backs off exponentially and fails with a
- * timed-out error after the deadline. The contender never removes an existing
- * lock because file age cannot prove that its owner stopped; orphan recovery
- * is an operator action. The parent directory must exist.
+ * timed-out error after the deadline. Because the lock records its owner PID,
+ * a contender that observes the owner is gone (ESRCH) treats the lock as
+ * orphaned and breaks it instead of waiting out the deadline — crash recovery
+ * without guessing from file age. An unreadable or invalid lock, or a live
+ * owner, keeps the existing wait path. The parent directory must exist.
  * @param filename - the file whose writers this lock serializes.
  * @param operation - the read-render-commit cycle to run while holding the lock.
  * @returns the operation's result; the lock releases on both outcomes.
@@ -103,6 +130,12 @@ export async function withFileLock<T>(
       break
     } catch (error) {
       if (!isEEXIST(error)) throw error
+      // A holder that died is provably stale (the lock records its PID):
+      // remove it and retry immediately instead of waiting for the deadline.
+      if (await lockOwnerStale(lockPath)) {
+        await rm(lockPath, { force: true })
+        continue
+      }
     }
     if (Date.now() >= deadline) {
       throw new Error(`atomic-write: timed out waiting for the writer lock at ${lockPath}`)

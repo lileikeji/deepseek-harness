@@ -1,0 +1,6 @@
+{
+  "title": "DeepSeek Harness",
+  "url": "http://127.0.0.1:3081/",
+  "bodyText": "SSH\n探索未至之境\n预览版\ndeepseek-harness\nRouter Flash (opencode-go)\nFull access\nDeepSeek V4 Flash\nMax\n详情\n点击消息流中的工具行查看详情\nExplorer\ndeepseek-harness\ndeepseek-harness\n.agents\n.claude\n.git\n.github\n.tmp-cdp-settings\n.tmp-cdp-settings2\napps\nassets\ndocs\nexamples\nnative\nnode_modules\npackages\npatches\npython\nscripts\nvendor\nwebsite\n.dsh-relay-nginx.conf\n.editorconfig\n.gitattributes\n.gitignore\n.gitlab-ci.yml\n.jscpd.json\n.oxlintrc.json\n.oxlintrc.staged.json\n.rgignore\n.tmp-cdp-settings.mjs\n.tmp-cdp-settings2.mjs\n.tmp-undici-test.mjs\n.tmp-wechat-repro.mjs\n.tmp-wechat-repro2.mjs\nAGENTS.md\nBENCHMARK.md\nCLAUDE.md\nCONTRIBUTING.i18n.yaml\nCONTRIBUTING.md\nCONTRIBUTING.zh.md\nknip.json\nlaunch-dsh.ps1\nlefthook.yml\nLICENSE\npackage.json\npnpm-lock.yaml\npnpm-workspace.yaml\npreload-sharp.cjs\npytest.ini\nREADME.i18n.yaml\nREADME.md\nREADME.zh.md\nTHIRD_PARTY_NOTICES.md\ntsconfig.base.client.json\ntsconfig.base.json\ntsconfig.client.json\ntsconfig.client.tsbuildinfo\ntsconfig.host.json\ntsconfig.host.tsbuildinfo\ntsconfig.json\ntsdown.config.ts\nvitest.config.ts\nvitest.e2e.config.ts\nvitest.shared.ts\nvitest.snapshot.config.ts\nvitest.web-stress.config.ts\nvitest.web.config.ts\nvitest.web.perf.config.ts",
+  "dialogs": []
+}

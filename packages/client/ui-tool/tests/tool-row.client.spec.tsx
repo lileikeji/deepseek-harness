@@ -6,7 +6,12 @@ import type { RunningToolCall, ToolResultNode } from '@deepseek-ai/dsh-client-ru
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { resolveWorkspacePath } from '@deepseek-ai/dsh-client-runtime/client'
-import { classifyTool, resultText, toolRowModel } from '../src/client/tool/models/tool-call-model.ts'
+import {
+  classifyTool,
+  resultImageBlocks,
+  resultText,
+  toolRowModel,
+} from '../src/client/tool/models/tool-call-model.ts'
 import { ToolRow } from '../src/client/tool/components/ToolRow.tsx'
 import { GenericToolCard, type GenericToolCardProps } from '../src/client/tool/toolviews/GenericToolCard.tsx'
 import { zh } from '@deepseek-ai/dsh-client-ui-conversation/src/client/locales.ts'
@@ -149,10 +154,20 @@ describe('tool-call-model', () => {
       .toBe('{\n  "code": ""\n}')
   })
 
-  it('resultText flattens text blocks verbatim, other shapes as JSON, empty error content to name: code', () => {
+  it('resultText flattens text blocks verbatim, skips image blocks (rendered by the image gallery), empty error content to name: code', () => {
     expect(resultText(result({ content: [{ type: 'text', text: 'a\nb' }] }))).toBe('a\nb')
+    // A returned/generated image is not duplicated in text; it is extracted
+    // separately and rendered by the image gallery (see resultImageBlocks).
     expect(resultText(result({ content: [{ type: 'text', text: 'a' }, { type: 'image', data: 'x' } as never] })))
-      .toBe(`a\n${JSON.stringify({ type: 'image', data: 'x' }, null, 2)}`)
+      .toBe('a')
+    expect(resultText(result({ content: [{ type: 'text', text: 'a' },
+      { type: 'image', data: 'x', attachment: { name: 'chart.png' } } as never] })))
+      .toBe('a')
+    expect(resultImageBlocks(result({ content: [{ type: 'text', text: 'a' },
+      { type: 'image', data: 'x', attachment: { name: 'chart.png' } } as never] })))
+      .toHaveLength(1)
+    expect(resultImageBlocks(result({ content: [{ type: 'text', text: 'a' }] })))
+      .toHaveLength(0)
     expect(resultText(result({ content: [], isError: true, error: { name: 'ToolError', code: 'denied' } })))
       .toBe('ToolError: denied')
     expect(resultText(result({ content: [] }))).toBe('')
