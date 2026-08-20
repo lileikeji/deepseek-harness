@@ -15,6 +15,9 @@
       "path": "../../../vendor/cordis"
     },
     {
+      "path": "../connection/tsconfig.client.json"
+    },
+    {
       "path": "../runtime"
     },
     {
@@ -22,6 +25,9 @@
     },
     {
       "path": "../ui-conversation"
+    },
+    {
+      "path": "../ui-attachment"
     },
     {
       "path": "../ui-primitives"

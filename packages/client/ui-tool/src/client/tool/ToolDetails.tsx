@@ -15,16 +15,18 @@ interface ToolDetailsContentProps {
   block: ToolDetailsProps['block']
   cwd?: ToolDetailsProps['cwd']
   loadImage?: ImageLoader
+  useHostDescription: ToolDetailsProps['useHostDescription']
   t: ToolDetailsProps['t']
 }
 
 /**
  * Render the selected Tool call's structured output when its presentation
  * intent is known, otherwise preserve the flattened result text.
- * @param props - selected call slice, workspace root, and locale seat.
+ * @param props - selected call slice, workspace root, host home, and locale seat.
  * @returns the details output body.
  */
-export function ToolDetails({ block, cwd, loadImage, t }: ToolDetailsContentProps) {
+export function ToolDetails({ block, cwd, loadImage, useHostDescription, t }: ToolDetailsContentProps) {
+  const home = useHostDescription(description => description?.home)
   const terminal = terminalCardModel(block, cwd)
   if (terminal !== null) {
     return (
@@ -36,7 +38,7 @@ export function ToolDetails({ block, cwd, loadImage, t }: ToolDetailsContentProp
       </>
     )
   }
-  const read = readCardModel(block, cwd)
+  const read = readCardModel(block, cwd, home)
   if (read !== null) return <ReadBlock {...read} className={css.read} />
   const diff = diffCardModel(block)
   if (diff !== null) return <DiffBlock {...diff.card} className={css.cardBody} />

@@ -11,7 +11,7 @@
  */
 
 import { randomBytes } from 'node:crypto'
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 /**
@@ -63,9 +63,18 @@ export async function writeFileAtomic(filename: string, content: string, options
   }
 }
 
-/** Whether an exclusive create failed because the path already exists. */
-function isEEXIST(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException | null)?.code === 'EEXIST'
+/** Whether an exclusive create found an existing lock. */
+async function isLockContention(error: unknown, lockPath: string): Promise<boolean> {
+  const code = (error as NodeJS.ErrnoException | null)?.code
+  if (code === 'EEXIST') return true
+  if (code !== 'EPERM') return false
+  try {
+    await lstat(lockPath)
+    return true
+  } catch {
+    // Keep the original EPERM authoritative when lock existence is unproven.
+    return false
+  }
 }
 /**
  * Whether an existing lock file's recorded owner is provably gone.
@@ -107,12 +116,15 @@ const LOCK_TIMEOUT_MS = 2_000
  * Hold the cross-process writer lock for `filename` around one operation. The
  * lock is a `wx`-created sibling (`<filename>.lock`); paired with the
  * rename-based commit of {@link writeFileAtomic}, readers stay lock-free and
- * only writers contend. Contention backs off exponentially and fails with a
- * timed-out error after the deadline. Because the lock records its owner PID,
- * a contender that observes the owner is gone (ESRCH) treats the lock as
- * orphaned and breaks it instead of waiting out the deadline — crash recovery
- * without guessing from file age. An unreadable or invalid lock, or a live
- * owner, keeps the existing wait path. The parent directory must exist.
+ * only writers contend. `EEXIST` is contention directly; an `EPERM` is
+ * contention only when a fresh `lstat` confirms the lock path exists, covering
+ * Windows exclusive-create behavior without hiding an unrelated permission
+ * failure. Contention backs off exponentially and fails with a timed-out error
+ * after the deadline. Because the lock records its owner PID, a contender that
+ * observes the owner is gone (ESRCH) treats the lock as orphaned and breaks it
+ * instead of waiting out the deadline — crash recovery without guessing from
+ * file age. An unreadable or invalid lock, or a live owner, keeps the existing
+ * wait path. The parent directory must exist.
  * @param filename - the file whose writers this lock serializes.
  * @param operation - the read-render-commit cycle to run while holding the lock.
  * @returns the operation's result; the lock releases on both outcomes.
@@ -129,7 +141,7 @@ export async function withFileLock<T>(
       await writeFile(lockPath, `${process.pid}\n`, { mode: 0o600, flag: 'wx' })
       break
     } catch (error) {
-      if (!isEEXIST(error)) throw error
+      if (!await isLockContention(error, lockPath)) throw error
       // A holder that died is provably stale (the lock records its PID):
       // remove it and retry immediately instead of waiting for the deadline.
       if (await lockOwnerStale(lockPath)) {

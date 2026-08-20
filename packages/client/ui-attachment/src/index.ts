@@ -1,10 +1,13 @@
 /**
- * Pure React attachment atoms (zero cordis): the composer draft-image rail,
- * the chat-history image gallery, the original-image lightbox, and the
- * full-page drop overlay. Owners resolve every string through their own
- * locale namespace and pass it down; nothing here reads application state.
+ * Host half of the browser-only attachment presentation plugin. The root also
+ * re-exports the pure React attachment atoms (composer rail, image gallery,
+ * lightbox, drop overlay) for package consumers that render them directly; the
+ * slot-registering client half lives at `./client`.
  * @module @deepseek-ai/dsh-client-ui-attachment
  */
+
+/** No host-side behavior; the client half registers the React slot entries. */
+export function apply(): void {}
 
 export { AttachmentRail } from './AttachmentRail.tsx'
 export type { AttachmentRailItem, AttachmentRailLabels } from './AttachmentRail.tsx'
