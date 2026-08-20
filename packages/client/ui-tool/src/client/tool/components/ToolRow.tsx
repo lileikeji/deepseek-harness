@@ -22,14 +22,13 @@ import clsx from 'clsx'
 import {
   CodeBlock, DiffBlock, DisclosureRow, IconInspectOutline12, ReadBlock, SearchBlock, StateDot, TerminalBlock, WebBlock,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import { ImageGallery, type ImageLoader, type MessageImageLabels } from '@deepseek-ai/dsh-client-ui-attachment'
 import type { WebBlockProps } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { CHAT_DIFF_MAX_LINES, type DiffCardModel } from '../models/diff-card-model.ts'
 import { CHAT_READ_MAX_LINES, type ReadCardModel } from '../models/read-card-model.ts'
 import { CHAT_SEARCH_MAX_LINES, type SearchCardModel } from '../models/search-card-model.ts'
 import { terminalBlockLabels, type TerminalCardModel } from '../models/terminal-card-model.ts'
-import { type ImageResultBlock, type ToolRowState, type ToolRowVariant } from '../models/tool-call-model.ts'
+import type { ToolRowState, ToolRowVariant } from '../models/tool-call-model.ts'
 import css from './ToolRow.module.css'
 
 export interface ToolRowProps {
@@ -54,10 +53,6 @@ export interface ToolRowProps {
   body: string | null
   /** Flattened result text for the expanded Output section; null/absent = no output section. */
   output?: string | null | undefined
-  /** Image blocks a settled tool result carried; rendered as a gallery when present. */
-  images?: readonly ImageResultBlock[] | null | undefined
-  /** Session-authorized durable image loader (absent = images render as load failures). */
-  loadImage?: ImageLoader | undefined
   /** Error first line shown as the collapsed summary on an error row; null/absent = keep `summary`. */
   errorSummary?: string | null | undefined
   /**
@@ -140,8 +135,6 @@ export function ToolRow({
   summarySuffix,
   body,
   output,
-  images,
-  loadImage,
   errorSummary,
   terminal,
   diff,
@@ -160,27 +153,15 @@ export function ToolRow({
   const searchBody = search ?? null
   const webBody = web ?? null
   const outputText = output ?? null
-  const imageBlocks = images ?? null
   // A card replaces the text body; a call carries at most one card kind, so the
   // card props are mutually exclusive. Any of them, or a text body/output,
   // makes the row expandable.
   const card = terminalBody ?? diffBody ?? readBody ?? searchBody ?? webBody
-  const expandable = body !== null || outputText !== null || card !== null || (imageBlocks !== null && imageBlocks.length > 0)
+  const expandable = body !== null || outputText !== null || card !== null
   const open = expanded && expandable
   // The run-state label AT needs: the StateDot and the running sweep are both
   // aria-hidden / colour-only, so a stopped or running row is otherwise silent.
   const status = stateStatus(state, t)
-  // A tool-returned image resolves through the same session-authorized loader
-  // the assistant gallery uses; absent loader degrades to the retry control.
-  const imageLoader = loadImage ?? (() => Promise.reject(new Error(t('image.serviceUnavailable'))))
-  const imageLabels: MessageImageLabels = {
-    image: t('image.label'),
-    open: t('image.openOriginal'),
-    openNamed: label => t('image.openOriginalLabel', { label }),
-    loading: t('image.loading'),
-    loadFailed: t('image.loadFailed'),
-    lightbox: { dialog: t('image.preview'), close: t('image.closePreview') },
-  }
   // An error row's collapsed summary IS the failure: the first error line in
   // the error color outranks both the args summary and a terminal description.
   const failureLine = state === 'error' ? errorSummary ?? null : null
@@ -305,11 +286,6 @@ export function ToolRow({
                                 </span>
                               </div>
                             )}
-                          </div>
-                        )}
-                        {imageBlocks !== null && imageBlocks.length > 0 && (
-                          <div className={css.imageBody}>
-                            <ImageGallery images={imageBlocks} load={imageLoader} align="start" labels={imageLabels} />
                           </div>
                         )}
                       </>

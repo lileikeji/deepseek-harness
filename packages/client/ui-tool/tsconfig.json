@@ -27,9 +27,6 @@
       "path": "../ui-conversation"
     },
     {
-      "path": "../ui-attachment"
-    },
-    {
       "path": "../ui-primitives"
     },
     {
